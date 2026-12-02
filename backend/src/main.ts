@@ -3,6 +3,7 @@ import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module.js';
 import { ValidationPipe } from "@nestjs/common";
 import cookieParser from 'cookie-parser';
+import compression from 'compression';
 import { ConfigService } from "@nestjs/config";
 import { HttpExceptionFilter } from "./common/filters/http-exception.filter.js";
 
@@ -13,6 +14,7 @@ async function bootstrap() {
   const origin = (configService.get<string>('FRONTEND_URL') || 'http://localhost:5173').trim().replace(/\/$/, ''); 
 
   app.use(cookieParser());
+  app.use(compression());
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableCors({
     origin,
