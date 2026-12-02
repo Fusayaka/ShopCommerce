@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+import Skeleton from '@/components/Skeleton';
 import { ProductCard, DropDownSelector } from "@/components";
 import { type Product } from '@/types';
 import filterMenu from '@/assets/filter.svg'
@@ -185,7 +186,9 @@ export default function ProductResultPage({ onOpenFilter }: ProductResultPagePro
             </div>
 
             {isLoading ? (
-                <div className={statusCls}>Loading...</div>
+                <div className="grid grid-cols-3 gap-x-5 gap-y-8 max-md:grid-cols-2 max-md:gap-x-[10%] max-md:gap-y-6">
+                    <Skeleton count={6} className="h-72 rounded-2xl" />
+                </div>
             ) : error ? (
                 <div className={statusCls}>{error}</div>
             ) : products.length === 0 ? (

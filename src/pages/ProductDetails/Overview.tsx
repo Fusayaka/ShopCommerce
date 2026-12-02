@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Skeleton from '@/components/Skeleton';
 import { useNavigate, useParams } from 'react-router-dom';
 import { StarRating, Breadcrumb } from '@/components';
 import plhImg from '/images/cloth-placeholder.jpeg'
@@ -188,7 +189,17 @@ export default function Overview() {
     const statusCls = "mx-auto max-w-[1200px] px-[5%] py-[60px] text-center text-base text-[#666]";
 
     if (isLoading){
-        return <div className={statusCls}>Loading...</div>
+        return (
+            <div className="mx-auto flex max-w-[1200px] gap-10 px-[5%] py-[60px] max-md:flex-col">
+                <Skeleton className="h-[400px] flex-1 rounded-2xl" />
+                <div className="flex flex-1 flex-col gap-4">
+                    <Skeleton className="h-9 w-3/4" />
+                    <Skeleton className="h-6 w-1/3" />
+                    <Skeleton className="h-24" />
+                    <Skeleton className="h-11 w-40" />
+                </div>
+            </div>
+        );
     }
 
     if (loadError || !product){

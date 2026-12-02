@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Skeleton from '@/components/Skeleton';
 import { productApi } from '@/api/productApi';
 import type { Product } from '@/types';
 import plhImg from '/images/cloth-placeholder.jpeg';
@@ -419,7 +420,9 @@ export default function ProductList() {
                 {error ? (
                     <div className="p-8 text-center text-sm text-red-600">{error}</div>
                 ) : loading ? (
-                    <div className="p-8 text-center text-sm text-slate-400">Loading products…</div>
+                    <div className="flex flex-col gap-2 p-4">
+                        <Skeleton count={10} className="h-12" />
+                    </div>
                 ) : products.length === 0 ? (
                     <div className="p-8 text-center text-sm text-slate-400">No products found.</div>
                 ) : (

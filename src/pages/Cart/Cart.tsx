@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Skeleton from '@/components/Skeleton';
 import OrderBill from "./OrderBill";
 import OrderList from "./OrderList";
 import { useEffect, useState } from 'react';
@@ -118,7 +119,12 @@ export default function Cart() {
             <h1 className={titleCls}>SHOPPING CART</h1>
 
             {loading ? (
-                <div className={statusCls}>Loading...</div>
+                <div className="flex items-start gap-6 max-md:flex-col max-md:gap-5">
+                    <div className="flex min-w-0 flex-1 flex-col gap-4">
+                        <Skeleton count={2} className="h-32 rounded-2xl" />
+                    </div>
+                    <Skeleton className="h-64 w-[350px] rounded-2xl max-md:w-full" />
+                </div>
             ) : items.length === 0 ? (
                 <div className={statusCls}>{error ?? "Your cart is empty."}</div>
             ) : (

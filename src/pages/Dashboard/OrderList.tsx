@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import Skeleton from '@/components/Skeleton';
 import { orderApi } from '@/api/orderApi';
 import type { Order, OrderStatus } from '@/types';
 import { Pagination, StatusBadge, DropDownSelector, Avatar } from '@/components';
@@ -161,7 +162,9 @@ export default function OrderList() {
                 {error ? (
                     <div className="p-8 text-center text-sm text-red-600">{error}</div>
                 ) : loading ? (
-                    <div className="p-8 text-center text-sm text-slate-400">Loading orders…</div>
+                    <div className="flex flex-col gap-2 p-4">
+                        <Skeleton count={10} className="h-12" />
+                    </div>
                 ) : orders.length === 0 ? (
                     <div className="p-8 text-center text-sm text-slate-400">No orders found.</div>
                 ) : (

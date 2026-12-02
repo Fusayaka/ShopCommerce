@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Skeleton from '@/components/Skeleton';
 import { toast } from 'react-toastify';
 import { productApi, type UpdateStockDto } from '@/api/productApi';
 import type { ProductStock, Size, Color } from '@/types';
@@ -222,7 +223,9 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                     {error ? (
                         <p className="py-6 text-center text-sm text-red-600">{error}</p>
                     ) : loading ? (
-                        <p className="py-6 text-center text-sm text-slate-400">Loading…</p>
+                        <div className="flex flex-col gap-2 py-2">
+                            <Skeleton count={6} className="h-10" />
+                        </div>
                     ) : (
                         <table className="w-full table-fixed text-left text-sm">
                             <colgroup>

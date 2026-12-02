@@ -1,4 +1,5 @@
 import { Link, useNavigate } from 'react-router-dom';
+import Skeleton from '@/components/Skeleton';
 import logo from '@/assets/logo-placeholder.svg';
 import cart from '@/assets/icon-cart.svg';
 import lang from '@/assets/language.svg';
@@ -168,7 +169,9 @@ export default function Header() {
         return (
             <div className="absolute top-[calc(100%+8px)] right-0 left-0 z-[1000] overflow-hidden rounded-xl border-3 border-[#e5e7eb] bg-white shadow-[0_10px_25px_-5px_rgba(0,0,0,0.1),0_8px_10px_-6px_rgba(0,0,0,0.05)]">
                 {isSearching ? (
-                    <div className={dropdownMessage}>Searching...</div>
+                    <div className="flex flex-col gap-2 p-2.5">
+                        <Skeleton count={2} className="h-14" />
+                    </div>
                 ) : searchProducts.length > 0 ? (
                     <>
                         <ul className="m-0 max-h-[300px] list-none overflow-y-auto p-0">
@@ -279,7 +282,9 @@ export default function Header() {
                             {isGuest ? (
                                 <p className='m-0 px-1 py-3 text-center text-sm text-[#6b7280]'>Please sign in to view your cart.</p>
                             ) : miniLoading ? (
-                                <p className='m-0 px-1 py-3 text-center text-sm text-[#6b7280]'>Loading…</p>
+                                <div className='flex flex-col gap-2 px-1 py-2'>
+                                    <Skeleton count={2} className='h-12' />
+                                </div>
                             ) : miniItems.length === 0 ? (
                                 <p className='m-0 px-1 py-3 text-center text-sm text-[#6b7280]'>Your cart is empty.</p>
                             ) : (

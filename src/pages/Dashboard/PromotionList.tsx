@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Skeleton from '@/components/Skeleton';
 import { promoApi, type PromoPayload } from '@/api/promoApi';
 import type { PromoCode } from '@/types';
 import { ConfirmModal, Pagination, DropDownSelector, FormField, SubmitButton } from '@/components';
@@ -294,7 +295,9 @@ export default function PromotionList() {
                 {error ? (
                     <div className="p-8 text-center text-sm text-red-600">{error}</div>
                 ) : loading ? (
-                    <div className="p-8 text-center text-sm text-slate-400">Loading promotions…</div>
+                    <div className="flex flex-col gap-2 p-4">
+                        <Skeleton count={10} className="h-12" />
+                    </div>
                 ) : filtered.length === 0 && editingCode !== NEW_ROW ? (
                     <div className="p-8 text-center text-sm text-slate-400">No promotions found.</div>
                 ) : (

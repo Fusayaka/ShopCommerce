@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import Skeleton from '@/components/Skeleton';
 import { userApi } from '@/api/userApi';
 import type { User, Role } from '@/types';
 import { ConfirmModal, Pagination, DropDownSelector, SubmitButton, Avatar } from '@/components';
@@ -141,7 +142,9 @@ export default function UserList() {
                 {error ? (
                     <div className="p-8 text-center text-sm text-red-600">{error}</div>
                 ) : loading ? (
-                    <div className="p-8 text-center text-sm text-slate-400">Loading users…</div>
+                    <div className="flex flex-col gap-2 p-4">
+                        <Skeleton count={10} className="h-12" />
+                    </div>
                 ) : filtered.length === 0 ? (
                     <div className="p-8 text-center text-sm text-slate-400">No users found.</div>
                 ) : (
