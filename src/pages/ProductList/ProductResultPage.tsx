@@ -1,4 +1,6 @@
 import { useState, useEffect } from 'react';
+import Skeleton from '@/components/Skeleton';
+import { useTranslation } from 'react-i18next';
 import { ProductCard, DropDownSelector } from "@/components";
 import { type Product } from '@/types';
 import filterMenu from '@/assets/filter.svg'
@@ -10,6 +12,7 @@ interface ProductResultPageProps {
 }
 
 export default function ProductResultPage({ onOpenFilter }: ProductResultPageProps) {
+    const { t } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
 
     const currentPage = Number(searchParams.get('page')) || 1;
@@ -151,7 +154,7 @@ export default function ProductResultPage({ onOpenFilter }: ProductResultPagePro
     return (
         <div className="flex w-full min-w-0 flex-1 flex-col">
             <div className="mb-6 flex items-center justify-between">
-                <h2 className="m-0 text-[28px] font-bold text-black max-[576px]:text-2xl">Trending</h2>
+                <h2 className="m-0 text-[28px] font-bold text-black max-[576px]:text-2xl">{t('productList.trending')}</h2>
 
                 <div className="flex items-center gap-3">
                     <span className="text-sm font-normal text-[#666]">Total: {total} Products</span>
@@ -165,7 +168,7 @@ export default function ProductResultPage({ onOpenFilter }: ProductResultPagePro
                 </div>
             </div>
             <div className="mb-5 flex items-center justify-end gap-2">
-                <label htmlFor="product-sort-select" className="text-sm font-medium text-[#666]">Sort by</label>
+                <label htmlFor="product-sort-select" className="text-sm font-medium text-[#666]">{t('productList.sortBy')}</label>
                 <DropDownSelector
                     variant="pill"
                     id="product-sort-select"
@@ -173,23 +176,25 @@ export default function ProductResultPage({ onOpenFilter }: ProductResultPagePro
                     onChange={handleSortChange}
                     aria-label="Sort by"
                     options={[
-                        { value: 'latest', label: 'Latest' },
-                        { value: 'rating-asc', label: 'Rating ↑' },
-                        { value: 'rating-desc', label: 'Rating ↓' },
-                        { value: 'title-asc', label: 'Name ↑' },
-                        { value: 'title-desc', label: 'Name ↓' },
-                        { value: 'price-asc', label: 'Price ↑' },
-                        { value: 'price-desc', label: 'Price ↓' },
+                        { value: 'latest', label: t('productList.latest') },
+                        { value: 'rating-asc', label: t('productList.sortRatingAsc') },
+                        { value: 'rating-desc', label: t('productList.sortRatingDesc') },
+                        { value: 'title-asc', label: t('productList.sortNameAsc') },
+                        { value: 'title-desc', label: t('productList.sortNameDesc') },
+                        { value: 'price-asc', label: t('productList.sortPriceAsc') },
+                        { value: 'price-desc', label: t('productList.sortPriceDesc') },
                     ]}
                 />
             </div>
 
             {isLoading ? (
-                <div className={statusCls}>Loading...</div>
+                <div className="grid grid-cols-3 gap-x-5 gap-y-8 max-md:grid-cols-2 max-md:gap-x-[10%] max-md:gap-y-6">
+                    <Skeleton count={6} className="h-72 rounded-2xl" />
+                </div>
             ) : error ? (
                 <div className={statusCls}>{error}</div>
             ) : products.length === 0 ? (
-                <div className={statusCls}>No products found.</div>
+                <div className={statusCls}>{t('productList.noProductsFound')}</div>
             ) : (
                 <div className="grid grid-cols-3 gap-x-5 gap-y-8 max-md:grid-cols-2 max-md:gap-x-[10%] max-md:gap-y-6">
                     {products.map((product) => (
@@ -205,7 +210,7 @@ export default function ProductResultPage({ onOpenFilter }: ProductResultPagePro
                         onClick={handlePrev}
                         disabled={safeCurrentPage === 1}
                     >
-                        &larr; <span className="max-md:hidden">Prev</span>
+                        &larr; <span className="max-md:hidden">{t('common.prev')}</span>
                     </button>
 
                     <div className="flex items-center gap-1 max-[576px]:gap-1">
@@ -235,7 +240,7 @@ export default function ProductResultPage({ onOpenFilter }: ProductResultPagePro
                         onClick={handleNext}
                         disabled={safeCurrentPage === totalPages}
                     >
-                        <span className="max-md:hidden">Next</span> &rarr;
+                        <span className="max-md:hidden">{t('common.next')}</span> &rarr;
                     </button>
                 </div>
             )}

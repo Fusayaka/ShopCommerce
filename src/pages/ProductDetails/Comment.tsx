@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { StarRating, ConfirmModal, DropDownSelector, SubmitButton, Avatar } from '@/components';
 import { useParams, useSearchParams } from 'react-router-dom';
 import { type Comment as CommentType } from '@/types';
@@ -48,6 +49,7 @@ const CommentCard = ({
   onSaveEdit,
   onRequestDelete,
 }: CommentCardProps) => {
+  const { t } = useTranslation();
   const [isExpanded, setIsExpanded] = useState(false);
   const [editContent, setEditContent] = useState(comment.content);
   const [editRating, setEditRating] = useState(comment.rating);
@@ -70,13 +72,13 @@ const CommentCard = ({
       })
     : null;
 
-  const displayName = comment.user?.name || 'Anonymous';
+  const displayName = comment.user?.name || t('productDetails.anonymous');
   const avatar = comment.user?.avatar;
 
   const handleSave = async () => {
     const trimmed = editContent.trim();
     if (!trimmed) {
-      toast.error('Content cannot be empty.');
+      toast.error(t('toast.reviewContentRequired'));
       return;
     }
     setIsUpdating(true);
@@ -144,7 +146,7 @@ return (
                       onStartEdit?.();
                     }}
                   >
-                    Edit
+                    {t('productDetails.edit')}
                   </button>
                   )}
 
@@ -157,7 +159,7 @@ return (
                       onRequestDelete?.(comment.id);
                     }}
                   >
-                    Delete
+                    {t('common.delete')}
                   </button>
                 </div>
               </>
@@ -178,7 +180,7 @@ return (
       {isEditing ? (
         <div className="mt-3 flex flex-col gap-3">
           <div className={FORM_RATING_ROW}>
-            <span className={FORM_LABEL}>Your rating</span>
+            <span className={FORM_LABEL}>{t('productDetails.yourRating')}</span>
             <StarInput value={editRating} onChange={setEditRating} />
           </div>
 
@@ -196,7 +198,7 @@ return (
               onClick={handleCancel}
               disabled={isUpdating}
             >
-              Cancel
+              {t('productDetails.cancel')}
             </button>
 
             <SubmitButton
@@ -204,9 +206,9 @@ return (
               className={FORM_SUBMIT}
               onClick={handleSave}
               loading={isUpdating}
-              loadingText="Saving..."
+              loadingText={t('productDetails.saving')}
             >
-              Save
+              {t('productDetails.save')}
             </SubmitButton>
           </div>
         </div>
@@ -230,6 +232,7 @@ return (
 };
 
 export default function Comment() {
+  const { t } = useTranslation();
   const { productId } = useParams<{ productId: string }>();
   const [isLoading, setIsLoading] = useState(true);
   const [comments, setComments] = useState<CommentType[]>([]);
@@ -327,12 +330,12 @@ export default function Comment() {
 
     try {
       await commentApi.deleteComment(deletingCommentId);
-      toast.success("Review deleted.");
+      toast.success(t('toast.reviewDeleted'));
       setCanReview(true);
       setDeletingCommentId(null);
     } catch {
       setComments(previous);
-      toast.error("Could not delete your review. Please try again.");
+      toast.error(t('toast.reviewDeleteFailed'));
     } finally {
       setIsDeleting(false);
     }
@@ -348,10 +351,10 @@ export default function Comment() {
       setComments(prev =>
         prev.map(c => (c.id === commentId ? { ...c, ...updated } : c))
       );
-      toast.success("Review updated.");
+      toast.success(t('toast.reviewUpdated'));
       setEditingCommentId(null);
     } catch {
-      toast.error("Could not update your review. Please try again.");
+      toast.error(t('toast.reviewUpdateFailed'));
     }
   };
 
@@ -406,18 +409,18 @@ export default function Comment() {
 
   return (
     <section className="px-[5%] pt-2.5 pb-5 text-left max-md:px-[30px]">
-      <h2 className="m-0 mb-2.5 pb-4 text-center text-[36px] font-bold text-black">Reviews</h2>
+      <h2 className="m-0 mb-2.5 pb-4 text-center text-[36px] font-bold text-black">{t('productDetails.reviews')}</h2>
 
       {loggedIn && canReview && (
         <form className="mb-3 flex flex-col gap-2.5 rounded-[20px] border-2 border-[#f0f0f0] bg-white px-6 pt-[15px] pb-2.5 shadow-[0_2px_8px_rgba(0,0,0,0.02)]" onSubmit={e => { e.preventDefault(); handleSubmit(); }}>
           <div className={FORM_RATING_ROW}>
-            <span className={FORM_LABEL}>Your rating</span>
+            <span className={FORM_LABEL}>{t('productDetails.yourRating')}</span>
             <StarInput value={newRating} onChange={setNewRating} />
           </div>
 
           <textarea
             className={FORM_INPUT}
-            placeholder="Share your thoughts about this product..."
+            placeholder={t('productDetails.reviewPlaceholder')}
             value={newContent}
             onChange={e => setNewContent(e.target.value)}
             onKeyDown={e => {
@@ -434,25 +437,25 @@ export default function Comment() {
           <SubmitButton
             className={FORM_SUBMIT}
             loading={isSubmitting}
-            loadingText="Posting..."
+            loadingText={t('productDetails.posting')}
           >
-            Post
+            {t('productDetails.post')}
           </SubmitButton>
         </form>
       )}
 
       {sortedComments.length > 0 && (
         <div className="mb-5 flex items-center justify-end gap-2 [&_label]:text-sm [&_label]:font-medium [&_label]:text-[#666]">
-          <label htmlFor="comment-sort-select">Sort by</label>
+          <label htmlFor="comment-sort-select">{t('productDetails.sortBy')}</label>
           <DropDownSelector
             variant="pill"
             id="comment-sort-select"
             value={sort}
             onChange={handleSortChange}
-            aria-label="Sort by"
+            aria-label={t('productDetails.sortBy')}
             options={[
-              { value: 'date', label: 'Newest' },
-              { value: 'rating', label: 'Rating' },
+              { value: 'date', label: t('productDetails.sortNewest') },
+              { value: 'rating', label: t('productDetails.sortRating') },
             ]}
           />
         </div>
@@ -460,11 +463,11 @@ export default function Comment() {
 
       <div>
         {isLoading ? (
-          <div className={statusCls}>Loading comments...</div>
+          <div className={statusCls}>{t('productDetails.loadingComments')}</div>
         ) : error ? (
           <div className={statusCls}>{error}</div>
         ) : sortedComments.length === 0 ? (
-          <div className={statusCls}>No comments yet.</div>
+          <div className={statusCls}>{t('productDetails.noCommentsYet')}</div>
         ) : (
           <>
             {visibleComments.map(comment => (
@@ -497,10 +500,10 @@ export default function Comment() {
       <ConfirmModal
         isOpen={deletingCommentId !== null}
         isLoading={isDeleting}
-        title="Delete Review"
-        content="Are you sure you want to delete this review? This action cannot be undone."
-        confirmText="Delete"
-        cancelText="Cancel"
+        title={t('components.confirmModal.deleteReview.title')}
+        content={t('components.confirmModal.deleteReview.content')}
+        confirmText={t('components.confirmModal.deleteReview.confirm')}
+        cancelText={t('components.confirmModal.cancel')}
         variant="danger"
         onClose={() => setDeletingCommentId(null)}
         onConfirm={handleConfirmDelete}

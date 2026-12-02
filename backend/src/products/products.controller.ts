@@ -13,6 +13,7 @@ import { JwtAuthGuard } from '../guards/jwt-auth.guard.js';
 import { RolesGuard } from '../guards/roles.guard.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { UserRole } from '@prisma/client';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('products')
 export class ProductsController {
@@ -50,6 +51,7 @@ export class ProductsController {
 
   @Post('image')
   @UseGuards(JwtAuthGuard, RolesGuard)
+  @Throttle({ default: { ttl: 60000, limit: Number(process.env.CLOUDINARY_LIMIT) || 10, } })
   @Roles(UserRole.admin, UserRole.manager)
   @UseInterceptors(FileInterceptor('file'))
   uploadImage(@UploadedFile() file?: UploadableFile & { size?: number }) {

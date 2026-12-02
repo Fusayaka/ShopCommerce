@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import Skeleton from '@/components/Skeleton';
 import OrderBill from "./OrderBill";
 import OrderList from "./OrderList";
 import { useEffect, useState } from 'react';
@@ -6,11 +7,13 @@ import type { CartLineItem } from "@/types";
 import { cartApi } from "@/api/cartApi";
 import { notifyCartChanged } from "@/utils/cartCount";
 import { toast } from "react-toastify";
+import { useTranslation } from 'react-i18next';
 import { useAuth } from "@/utils/auth";
 import { ROUTES } from "@/constants/routes";
 import { Breadcrumb } from "@/components";
 
 export default function Cart() {
+    const { t } = useTranslation();
     const { loggedIn, user } = useAuth();
 
     const [items, setItems] = useState<CartLineItem[]>([]);
@@ -64,11 +67,11 @@ export default function Cart() {
             <section className={sectionCls}>
                 <Breadcrumb className="max-[500px]:mb-4 max-[500px]:text-xs" />
 
-                <h1 className={titleCls}>SHOPPING CART</h1>
+                <h1 className={titleCls}>{t('cart.title')}</h1>
 
                 <div className="flex flex-col items-center gap-5 py-[60px] text-center [&_p]:m-0 [&_p]:text-base [&_p]:text-[#606060]">
-                    <p>Please log in to view your cart.</p>
-                    <Link to={ROUTES.LOGIN} className="rounded-full bg-black px-10 py-3 text-[15px] font-semibold text-white no-underline transition-opacity hover:opacity-85">Login</Link>
+                    <p>{t('cart.loginToView')}</p>
+                    <Link to={ROUTES.LOGIN} className="rounded-full bg-black px-10 py-3 text-[15px] font-semibold text-white no-underline transition-opacity hover:opacity-85">{t('header.navLogin')}</Link>
                 </div>
             </section>
         );
@@ -93,7 +96,7 @@ export default function Cart() {
         }
         catch {
             setItems(prevItems);
-            setError("Could not update item");
+            setError(t('cart.updateError'));
         }
     };
 
@@ -104,7 +107,7 @@ export default function Cart() {
         try {
             await cartApi.removeItem(productItem.stockId);
             notifyCartChanged();
-            toast.success("Remove item successfully!");
+            toast.success(t('toast.removeItemSuccess'));
         }
         catch {
             setItems(prevItems);
@@ -115,12 +118,17 @@ export default function Cart() {
         <section className={sectionCls}>
             <Breadcrumb className="max-[500px]:mb-4 max-[500px]:text-xs" />
 
-            <h1 className={titleCls}>SHOPPING CART</h1>
+            <h1 className={titleCls}>{t('cart.title')}</h1>
 
             {loading ? (
-                <div className={statusCls}>Loading...</div>
+                <div className="flex items-start gap-6 max-md:flex-col max-md:gap-5">
+                    <div className="flex min-w-0 flex-1 flex-col gap-4">
+                        <Skeleton count={2} className="h-32 rounded-2xl" />
+                    </div>
+                    <Skeleton className="h-64 w-[350px] rounded-2xl max-md:w-full" />
+                </div>
             ) : items.length === 0 ? (
-                <div className={statusCls}>{error ?? "Your cart is empty."}</div>
+                <div className={statusCls}>{error ?? t('cart.empty')}</div>
             ) : (
                 <>
                     {error && <div className="py-3 text-center text-base text-[#ff3333]">{error}</div>}

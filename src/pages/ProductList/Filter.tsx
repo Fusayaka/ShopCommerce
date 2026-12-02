@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import upArrow from '@/assets/up-arrow.svg'
 import downArrow from '@/assets/down-arrow.svg'
 import filterMenu from '@/assets/filter.svg'
@@ -21,6 +22,7 @@ interface FilterProps{
 }
 
 export default function Filter({onClose, onApplyFilter}: FilterProps){
+    const { t } = useTranslation();
     const [searchParams] = useSearchParams();
     const [isDiscountOnly, setIsDiscountOnly] = useState<boolean>(
         searchParams.get("discount") === "true"
@@ -67,7 +69,7 @@ export default function Filter({onClose, onApplyFilter}: FilterProps){
     return(
         <div className={`${fs.filterCard} w-4/5 max-w-[80%] max-md:w-full max-md:max-w-full`}>
             <div className={fs.filterHeader}>
-                <h3>Filters</h3>
+                <h3>{t('productList.filters')}</h3>
                 <button className={fs.pcToggleBtn} onClick={() => setIsFilterBodyOpen(!isFilterBodyOpen)}>
                     <img src={filterMenu} alt="filter" className={fs.filterMainIcon} />
                 </button>
@@ -100,7 +102,7 @@ export default function Filter({onClose, onApplyFilter}: FilterProps){
                             className={fs.filterGroupHeader}
                             onClick={() => setIsRatingOpen(!isRatingOpen)}
                         >
-                            <span>Rating range</span>
+                            <span>{t('productList.ratingRange')}</span>
                             <img
                                 src={isRatingOpen ? upArrow : downArrow}
                                 alt="toggle"
@@ -114,14 +116,14 @@ export default function Filter({onClose, onApplyFilter}: FilterProps){
                                     onChange={(e) => setRating(e.target.value)}
                                     className={fs.filterSelect}
                                 >
-                                    <option value="0">All Ratings</option>
-                                    <option value="5">5 Stars</option>
-                                    <option value="4">4 Stars & above</option>
-                                    <option value="3">3 Stars & above</option>
-                                    <option value="2">2 Stars & above</option>
-                                    <option value="1">1 Stars & above</option>
-                                    <option value="new">New</option>
-                                    <option value="no-review">No review</option>
+                                    <option value="0">{t('productList.allRatings')}</option>
+                                    <option value="5">{t('productList.stars5')}</option>
+                                    <option value="4">{t('productList.stars4')}</option>
+                                    <option value="3">{t('productList.stars3')}</option>
+                                    <option value="2">{t('productList.stars2')}</option>
+                                    <option value="1">{t('productList.stars1')}</option>
+                                    <option value="new">{t('productList.new')}</option>
+                                    <option value="no-review">{t('productList.noReview')}</option>
                                 </select>
                             </div>
                         )}
@@ -134,7 +136,7 @@ export default function Filter({onClose, onApplyFilter}: FilterProps){
                             className={fs.filterGroupHeader}
                             onClick={() => setIsDiscountOpen(!isDiscountOpen)}
                         >
-                            <span>Only discount</span>
+                            <span>{t('productList.onlyDiscount')}</span>
                             <img
                                 src={isDiscountOpen ? upArrow : downArrow}
                                 alt="toggle"
@@ -161,7 +163,7 @@ export default function Filter({onClose, onApplyFilter}: FilterProps){
                             className={fs.filterGroupHeader}
                             onClick={() => setIsPriceOpen(!isPriceOpen)}
                         >
-                            <span>Price Range</span>
+                            <span>{t('productList.priceRange')}</span>
                             <img
                                 src={isPriceOpen ? upArrow : downArrow}
                                 alt="toggle"

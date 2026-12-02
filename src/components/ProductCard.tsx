@@ -1,4 +1,5 @@
 import { Link } from "react-router-dom";
+import { useTranslation } from 'react-i18next';
 import plhImg from '/images/cloth-placeholder.jpeg'
 import StarRating from "./StarRating";
 import { getCardPrice } from "@/utils/pricing";
@@ -14,6 +15,7 @@ function isNewProduct(createdAt?: string): boolean {
 }
 
 export default function ProductCard(product: Product){
+    const { t } = useTranslation();
     const {originalPrice, promotionPrice, discount} = getCardPrice(product.stocks);
     const rating = Number(product.rating);
     const price = promotionPrice ?? originalPrice;
@@ -46,11 +48,11 @@ export default function ProductCard(product: Product){
                 </div>
             ) : isNew ? (
                 <div className="flex items-center justify-center gap-1.5 text-[13px]">
-                    <span className="inline-flex shrink-0 items-center justify-center rounded-[62px] bg-[#00bcd41a] px-2.5 py-[3px] text-xs leading-none font-semibold tracking-[0.3px] text-[#0097a7]">New</span>
+                    <span className="inline-flex shrink-0 items-center justify-center rounded-[62px] bg-[#00bcd41a] px-2.5 py-[3px] text-xs leading-none font-semibold tracking-[0.3px] text-[#0097a7]">{t('common.new')}</span>
                 </div>
             ) : (
                 <div className="flex items-center justify-center gap-1.5 text-[13px]">
-                    <span className="text-[13px] font-normal text-[#999] italic">No reviews</span>
+                    <span className="text-[13px] font-normal text-[#999] italic">{t('common.noReviews')}</span>
                 </div>
             )}
 

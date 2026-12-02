@@ -6,6 +6,7 @@ import type { Response, Request } from 'express';
 import { CurrentUser } from '../common/decorators/current-user.decorator.js';
 import type { JwtPayload } from '../common/decorators/current-user.decorator.js';
 import { Public } from '../common/decorators/public.decorator.js';
+import { Throttle } from '@nestjs/throttler';
 
 @Controller('auth')
 export class AuthController {
@@ -14,6 +15,7 @@ export class AuthController {
     ){}
 
     @Public()
+    @Throttle({ default: { limit: 5, ttl: 600000, } })
     @Post('register')
     async register(
         @Body() dto: RegisterDto,
@@ -23,6 +25,7 @@ export class AuthController {
     }
 
     @Public()
+    @Throttle({ default: { limit: 10, ttl: 900000, blockDuration: 600000} })
     @Post('login')
     async login(
         @Body() dto: LoginDto,

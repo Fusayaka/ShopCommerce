@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import trashIcon from '@/assets/trash-icon.svg';
 import plhImg from '/images/cloth-placeholder.jpeg';
 import type { CartLineItem } from '@/types';
@@ -16,6 +17,7 @@ export default function CartItemCard({
   onUpdateQuantity,
   onRemoveItem,
 }: CartItemCardProps) {
+  const { t } = useTranslation();
   const [showConfirmModal, setShowConfirmModal] = useState(false);
 
   const handleConfirmDelete = () => {
@@ -58,19 +60,19 @@ export default function CartItemCard({
 
           <div className="mt-1.5 [&_p]:my-0.5 [&_p]:text-sm [&_p]:leading-[1.4] [&_p]:text-[#6b7280] [&_span]:font-semibold [&_span]:text-[#374151]">
             <p>
-              Size: <span>{item.size}</span>
+              {t('cart.itemSize')} <span>{item.size}</span>
             </p>
             <p>
-              Color: <span>{item.color}</span>
+              {t('cart.itemColor')} <span>{item.color}</span>
             </p>
             <p>
-              Unit Price: <span>${item.unitPrice}</span>
+              {t('cart.itemUnitPrice')} <span>${item.unitPrice}</span>
             </p>
           </div>
 
           <div className="mt-auto flex items-center justify-between pt-3 max-md:mt-3">
             <p className="m-0 flex items-center whitespace-nowrap pr-2.5 text-base font-medium text-black max-md:text-[13px]">
-              Total Price <span className="ml-1.5 text-xl font-bold text-[#ff3333] max-md:text-base">${currentTotalPrice}</span>
+              {t('cart.itemTotalPrice')} <span className="ml-1.5 text-xl font-bold text-[#ff3333] max-md:text-base">${currentTotalPrice}</span>
             </p>
 
             <QuantityStepper
@@ -85,14 +87,10 @@ export default function CartItemCard({
 
       <ConfirmModal
         isOpen={showConfirmModal}
-        title="Remove Item"
-        content={
-          <span>
-            Are you sure you want to remove <strong>{item.title}</strong> from your order?
-          </span>
-        }
-        confirmText="Remove"
-        cancelText="Cancel"
+        title={t('components.confirmModal.removeCartItem.title')}
+        content={t('components.confirmModal.removeCartItem.content', { title: item.title })}
+        confirmText={t('components.confirmModal.removeCartItem.confirm')}
+        cancelText={t('components.confirmModal.cancel')}
         variant="danger"
         onClose={() => setShowConfirmModal(false)}
         onConfirm={handleConfirmDelete}

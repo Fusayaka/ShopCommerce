@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
+import Skeleton from '@/components/Skeleton';
+import { useTranslation } from 'react-i18next';
 import { productApi } from '@/api/productApi';
 import type { Product } from '@/types';
 import plhImg from '/images/cloth-placeholder.jpeg';
@@ -39,6 +41,7 @@ function totalStock(product: Product) {
 const LIMIT = CONFIG.DEFAULT_PAGE_SIZE;
 
 export default function ProductList() {
+    const { t } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
 
     const page = Math.max(1, Number(searchParams.get('page')) || 1);
@@ -121,8 +124,8 @@ export default function ProductList() {
                 setTotal(res?.meta?.total ?? 0);
                 setError(null);
             } catch (err) {
-                toast.error(`Failed to load products: ${err}`);
-                if (!cancelled) setError('Failed to load products. Please try again.');
+                toast.error(t('toast.failedToLoadProducts', { error: String(err) }));
+                if (!cancelled) setError(t('dashboard.loadError'));
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -131,7 +134,7 @@ export default function ProductList() {
         return () => {
             cancelled = true;
         };
-    }, [searchParams, reloadToken]);
+    }, [searchParams, reloadToken, t]);
 
     const onSearchChange = (value: string) => {
         setSearch(value);
@@ -220,10 +223,10 @@ export default function ProductList() {
 
             if (editingProduct) {
                 await productApi.updateProduct(editingProduct.id, payload);
-                toast.success('Product updated successfully');
+                toast.success(t('toast.productUpdated'));
             } else {
                 await productApi.createProduct(payload);
-                toast.success('Product created successfully');
+                toast.success(t('toast.productCreated'));
                 updateParams((p) => p.delete('page'));
             }
             setFormOpen(false);
@@ -254,7 +257,7 @@ export default function ProductList() {
         setDeleting(true);
         try {
             await productApi.deleteProduct(selectedProduct.id);
-            toast.success('Product deleted successfully');
+            toast.success(t('toast.productDeleted'));
             setShowConfirmModal(false);
             setSelectedProduct(null);
             if (products.length === 1 && page > 1) {
@@ -279,9 +282,9 @@ export default function ProductList() {
             <div className="relative">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 pl-4">Products</h1>
+                    <h1 className="text-2xl font-bold text-slate-900 pl-4">{t('dashboard.products.title')}</h1>
                     <p className="text-sm text-slate-500 text-left pl-5">
-                        {loading ? 'Loading…' : `${total} product${total === 1 ? '' : 's'}`}
+                        {loading ? t('common.loading') : t('dashboard.products.count', { count: total })}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -289,7 +292,7 @@ export default function ProductList() {
                         type="text"
                         value={search}
                         onChange={(e) => onSearchChange(e.target.value)}
-                        placeholder="Search by name…"
+                        placeholder={t('dashboard.products.searchPlaceholder')}
                         className="w-56 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-slate-900"
                     />
                     <button
@@ -310,7 +313,7 @@ export default function ProductList() {
                         onClick={openCreateForm}
                         className="shrink-0 cursor-pointer rounded-lg border-none bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800"
                     >
-                        + New
+                        {t('dashboard.actions.addNew')}
                     </button>
                 </div>
             </header>
@@ -319,7 +322,7 @@ export default function ProductList() {
                 <div className="absolute right-0 top-full z-[30] mt-2 flex w-full justify-end">
                     <div className={`${fs.filterCard} shadow-xl`} style={{ width: 340, maxWidth: '100%' }}>
                         <div className={fs.filterHeader}>
-                            <h3>Filters</h3>
+                            <h3>{t('dashboard.products.filters')}</h3>
                             <img src={filterMenu} alt="" className={fs.filterMainIcon} />
                         </div>
 
@@ -327,7 +330,7 @@ export default function ProductList() {
 
                         <div className={fs.filterGroup}>
                             <div className={fs.filterGroupHeader} onClick={() => setIsPriceOpen(!isPriceOpen)}>
-                                <span>Price Range</span>
+                                <span>{t('dashboard.products.priceRange')}</span>
                                 <img src={isPriceOpen ? upArrow : downArrow} alt="toggle" className={fs.filterArrowIcon} />
                             </div>
                             {isPriceOpen && (
@@ -346,7 +349,7 @@ export default function ProductList() {
 
                         <div className={fs.filterGroup}>
                             <div className={fs.filterGroupHeader} onClick={() => setIsDiscountOpen(!isDiscountOpen)}>
-                                <span>Only discount</span>
+                                <span>{t('dashboard.products.onlyDiscount')}</span>
                                 <img src={isDiscountOpen ? upArrow : downArrow} alt="toggle" className={fs.filterArrowIcon} />
                             </div>
                             {isDiscountOpen && (
@@ -366,7 +369,7 @@ export default function ProductList() {
 
                         <div className={fs.filterGroup}>
                             <div className={fs.filterGroupHeader} onClick={() => setIsSortOpen(!isSortOpen)}>
-                                <span>Sort by</span>
+                                <span>{t('dashboard.products.sortBy')}</span>
                                 <img src={isSortOpen ? upArrow : downArrow} alt="toggle" className={fs.filterArrowIcon} />
                             </div>
                             {isSortOpen && (
@@ -376,13 +379,13 @@ export default function ProductList() {
                                         onChange={(e) => setSortDraft(e.target.value)}
                                         className={fs.filterSelect}
                                     >
-                                        <option value="latest">Latest</option>
-                                        <option value="rating-desc">Rating: High → Low</option>
-                                        <option value="rating-asc">Rating: Low → High</option>
-                                        <option value="price-asc">Price: Low → High</option>
-                                        <option value="price-desc">Price: High → Low</option>
-                                        <option value="title-asc">Name: A → Z</option>
-                                        <option value="title-desc">Name: Z → A</option>
+                                        <option value="latest">{t('dashboard.products.latest')}</option>
+                                        <option value="rating-desc">{t('dashboard.products.sortRatingDesc')}</option>
+                                        <option value="rating-asc">{t('dashboard.products.sortRatingAsc')}</option>
+                                        <option value="price-asc">{t('dashboard.products.sortPriceAsc')}</option>
+                                        <option value="price-desc">{t('dashboard.products.sortPriceDesc')}</option>
+                                        <option value="title-asc">{t('dashboard.products.sortNameAsc')}</option>
+                                        <option value="title-desc">{t('dashboard.products.sortNameDesc')}</option>
                                     </select>
                                 </div>
                             )}
@@ -419,21 +422,23 @@ export default function ProductList() {
                 {error ? (
                     <div className="p-8 text-center text-sm text-red-600">{error}</div>
                 ) : loading ? (
-                    <div className="p-8 text-center text-sm text-slate-400">Loading products…</div>
+                    <div className="flex flex-col gap-2 p-4">
+                        <Skeleton count={10} className="h-12" />
+                    </div>
                 ) : products.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-400">No products found.</div>
+                    <div className="p-8 text-center text-sm text-slate-400">{t('dashboard.products.noProductsFound')}</div>
                 ) : (
                     <>
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[640px] text-center text-sm">
                             <thead>
                                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                                    <th className="px-4 py-3 font-semibold">Product</th>
-                                    <th className="px-4 py-3 font-semibold">Description</th>
-                                    <th className="px-4 py-3 font-semibold">Price ($)</th>
-                                    <th className="px-4 py-3 font-semibold">Rating</th>
-                                    <th className="px-4 py-3 font-semibold">Stock</th>
-                                    <th className="px-4 py-3 font-semibold">Actions</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.products.colProduct')}</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.products.colDescription')}</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.products.colPrice')}</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.products.colRating')}</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.products.colStock')}</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.products.colActions')}</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -496,8 +501,8 @@ export default function ProductList() {
                                                     <button
                                                         type="button"
                                                         onClick={() => editProduct(product)}
-                                                        title="View / edit"
-                                                        aria-label="View / edit product"
+                                                        title={t('dashboard.actions.viewEdit')}
+                                                        aria-label={t('dashboard.actions.viewEdit')}
                                                         className="cursor-pointer border-none bg-transparent p-1.5 transition-opacity hover:opacity-60"
                                                     >
                                                         <img src={eyeIcon} alt="" className="h-4 w-4" />
@@ -505,8 +510,8 @@ export default function ProductList() {
                                                     <button
                                                         type="button"
                                                         onClick={() => setStockProduct(product)}
-                                                        title="Edit stock & pricing"
-                                                        aria-label="Edit stock & pricing"
+                                                        title={t('dashboard.actions.editStockPricing')}
+                                                        aria-label={t('dashboard.actions.editStockPricing')}
                                                         className="cursor-pointer border-none bg-transparent p-1.5 transition-opacity hover:opacity-60"
                                                     >
                                                         <img src={boxIcon} alt="" className="h-4 w-4" />
@@ -514,8 +519,8 @@ export default function ProductList() {
                                                     <button
                                                         type="button"
                                                         onClick={() => openDeleteModal(product)}
-                                                        title="Remove product"
-                                                        aria-label="Remove product"
+                                                        title={t('dashboard.actions.removeProduct')}
+                                                        aria-label={t('dashboard.actions.removeProduct')}
                                                         className="cursor-pointer border-none bg-transparent p-1.5 transition-opacity hover:opacity-60"
                                                     >
                                                         <img src={trashIcon} alt="" className="h-4 w-4" />
@@ -542,15 +547,10 @@ export default function ProductList() {
             </div>
             <ConfirmModal
                 isOpen={showConfirmModal}
-                title="Remove Product"
-                content={
-                    <span>
-                        Are you sure you want to remove <strong>{selectedProduct?.title}</strong>? This action
-                        cannot be undone.
-                    </span>
-                }
-                confirmText="Remove"
-                cancelText="Cancel"
+                title={t('components.confirmModal.removeProduct.title')}
+                content={t('components.confirmModal.removeProduct.content', { title: selectedProduct?.title })}
+                confirmText={t('components.confirmModal.removeProduct.confirm')}
+                cancelText={t('components.confirmModal.cancel')}
                 variant="danger"
                 isLoading={deleting}
                 onClose={closeDeleteModal}

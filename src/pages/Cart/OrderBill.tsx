@@ -1,5 +1,6 @@
 import { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import promo from '@/assets/promo-code.svg';
 import { promoApi } from '@/api/promoApi';
 import type { CartLineItem } from '@/types';
@@ -14,6 +15,7 @@ interface OrderBillProps {
 
 export default function OrderBill({ items }: OrderBillProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
 
   const subtotal = items.reduce(
     (sum, item) => sum + (Number(item.unitPrice) || 0) * (Number(item.quantity) || 0),
@@ -47,14 +49,14 @@ export default function OrderBill({ items }: OrderBillProps) {
           const newDiscount = Number(data.discount || 0);
           setDiscount(newDiscount);
           setMessage({
-            text: `Discount saved: $${formatPrice(newDiscount)}`,
+            text: t('promo.discountSaved', { amount: formatPrice(newDiscount) }),
             type: 'success',
           });
         } else {
           setDiscount(0);
           setAppliedCode(null);
           setMessage({
-            text: data.message || 'Promo code no longer applicable for this order amount.',
+            text: data.message || t('promo.noLongerApplicable'),
             type: 'error',
           });
         }
@@ -62,26 +64,26 @@ export default function OrderBill({ items }: OrderBillProps) {
         setDiscount(0);
         setAppliedCode(null);
         setMessage({
-          text: 'Promo code no longer applicable for this order amount.',
+          text: t('promo.noLongerApplicable'),
           type: 'error',
         });
       }
     };
 
     revalidatePromo();
-  }, [subtotal, appliedCode]);
+  }, [subtotal, appliedCode, t]);
 
   const handlePromoCode = async () => {
     setMessage(null);
     const code = promoInput.trim();
 
     if (!code) {
-      setMessage({ text: 'Please type a promo code.', type: 'error' });
+      setMessage({ text: t('promo.typeCode'), type: 'error' });
       return;
     }
 
     if (appliedCode === code) {
-      setMessage({ text: 'Promo code already in use.', type: 'error' });
+      setMessage({ text: t('promo.alreadyInUse'), type: 'error' });
       return;
     }
 
@@ -94,14 +96,14 @@ export default function OrderBill({ items }: OrderBillProps) {
         setDiscount(discount);
         setAppliedCode(code);
         setMessage({
-          text: `Applied code! Saved $${formatPrice(discount)}`,
+          text: t('promo.appliedSaved', { amount: formatPrice(discount) }),
           type: 'success',
         });
       } else {
         setDiscount(0);
         setAppliedCode(null);
         setMessage({
-          text: data.message || 'Invalid or expired promo code.',
+          text: data.message || t('promo.invalidOrExpired'),
           type: 'error',
         });
       }
@@ -109,8 +111,8 @@ export default function OrderBill({ items }: OrderBillProps) {
       setDiscount(0);
       setAppliedCode(null);
       const apiErr = err as { response?: { data?: { message?: string } }; message?: string };
-      const msg = apiErr?.response?.data?.message || apiErr?.message || 'Invalid or expired promo code.';
-      setMessage({ text: typeof msg === 'string' ? msg : 'Error validating promo code', type: 'error' });
+      const msg = apiErr?.response?.data?.message || apiErr?.message || t('promo.invalidOrExpired');
+      setMessage({ text: typeof msg === 'string' ? msg : t('promo.errorValidating'), type: 'error' });
     } finally {
       setValidatingPromo(false);
     }
@@ -120,29 +122,29 @@ export default function OrderBill({ items }: OrderBillProps) {
 
   return (
     <div className="flex flex-col rounded-[20px] border border-[#e0e0e0] p-6 text-left max-md:p-4">
-      <h2 className="m-0 mb-6 text-2xl font-bold text-black max-md:mb-4 max-md:text-xl">Order Summary</h2>
+      <h2 className="m-0 mb-6 text-2xl font-bold text-black max-md:mb-4 max-md:text-xl">{t('cart.orderSummary')}</h2>
 
       <div className={billRow}>
-        <span className="text-[#666]">Subtotal</span>
+        <span className="text-[#666]">{t('cart.subtotal')}</span>
         <span className="font-semibold text-black">${formatPrice(subtotal)}</span>
       </div>
 
       {discount > 0 && (
         <div className={billRow}>
-          <span className="text-[#666]">Discount</span>
+          <span className="text-[#666]">{t('cart.discount')}</span>
           <span className="font-semibold text-[#ff3333]">-${formatPrice(discount)}</span>
         </div>
       )}
 
       <div className={billRow}>
-        <span className="text-[#666]">Delivery Fee</span>
+        <span className="text-[#666]">{t('cart.deliveryFee')}</span>
         <span className="font-semibold text-black">${formatPrice(deliveryFee)}</span>
       </div>
 
       <div className="mt-2 mb-6 h-px bg-[#e0e0e0]"></div>
 
       <div className="mb-6 flex items-center justify-between text-xl font-bold text-black max-md:mb-5 max-md:text-lg">
-        <span>Total</span>
+        <span>{t('cart.total')}</span>
         <span>${formatPrice(total)}</span>
       </div>
 
@@ -150,7 +152,7 @@ export default function OrderBill({ items }: OrderBillProps) {
         <img src={promo} alt="Promo code" />
         <input
           type="text"
-          placeholder="Add promo code"
+          placeholder={t('cart.promoCodePlaceholder')}
           value={promoInput}
           onChange={(e) => setPromoInput(e.target.value)}
         />
@@ -161,7 +163,7 @@ export default function OrderBill({ items }: OrderBillProps) {
           loadingText="..."
           onClick={handlePromoCode}
         >
-          Apply
+          {t('cart.applyButton')}
         </SubmitButton>
       </div>
 
@@ -180,7 +182,7 @@ export default function OrderBill({ items }: OrderBillProps) {
       )}
 
       <button className="flex w-full cursor-pointer items-center justify-center rounded-3xl border-none bg-black px-4 py-2 text-base font-medium text-white transition-opacity hover:opacity-80 hover:shadow-[0_4px_12px_rgba(0,0,0,0.15)]" onClick={() => navigate(ROUTES.CHECKOUT)}>
-        Go to Checkout <span className="ml-2 text-lg">→</span>
+        {t('cart.goToCheckout')} <span className="ml-2 text-lg">→</span>
       </button>
     </div>
   );

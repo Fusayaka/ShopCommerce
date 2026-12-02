@@ -1,3 +1,5 @@
+import { useTranslation } from 'react-i18next';
+
 interface PaginationProps {
     page: number;
     totalPages: number;
@@ -22,6 +24,7 @@ function getPaginationItems(current: number, total: number): (number | '...')[] 
 }
 
 export default function Pagination({ page, totalPages, onPageChange, className }: PaginationProps) {
+    const { t } = useTranslation();
     if (totalPages <= 1) return null;
 
     const safePage = Math.min(Math.max(1, page), totalPages);
@@ -38,7 +41,7 @@ export default function Pagination({ page, totalPages, onPageChange, className }
     return (
         <div className={`flex flex-wrap items-center justify-center gap-1 ${className ?? ''}`}>
             <button type="button" onClick={() => go(safePage - 1)} disabled={safePage === 1} className={navBtn}>
-                <span className="hidden sm:inline">Prev</span>
+                <span className="hidden sm:inline">{t('common.prev')}</span>
             </button>
 
             {items.map((item, i) =>
@@ -69,7 +72,7 @@ export default function Pagination({ page, totalPages, onPageChange, className }
                 disabled={safePage === totalPages}
                 className={navBtn}
             >
-                <span className="hidden sm:inline">Next</span>
+                <span className="hidden sm:inline">{t('common.next')}</span>
             </button>
         </div>
     );

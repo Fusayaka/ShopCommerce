@@ -1,4 +1,6 @@
 import { useEffect, useState } from 'react';
+import Skeleton from '@/components/Skeleton';
+import { useTranslation } from 'react-i18next';
 import { userApi } from '@/api/userApi';
 import type { User, Role } from '@/types';
 import { ConfirmModal, Pagination, DropDownSelector, SubmitButton, Avatar } from '@/components';
@@ -20,6 +22,7 @@ const ROLE_STYLE: Record<Role, string> = {
 const RANK: Record<Role, number> = { customer: 0, manager: 1, admin: 2 };
 
 export default function UserList() {
+    const { t } = useTranslation();
     const { user: me } = useAuth();
 
     const [users, setUsers] = useState<User[]>([]);
@@ -50,13 +53,13 @@ export default function UserList() {
                 setError(null);
             } catch (err) {
                 console.error('Failed to load users:', err);
-                if (!cancelled) setError('Failed to load users. Please try again.');
+                if (!cancelled) setError(t('dashboard.loadError'));
             } finally {
                 if (!cancelled) setLoading(false);
             }
         })();
         return () => { cancelled = true; };
-    }, [reloadToken]);
+    }, [reloadToken, t]);
 
     const filtered = users.filter((u) => {
         const q = search.trim().toLowerCase();
@@ -81,7 +84,7 @@ export default function UserList() {
         setSaving(true);
         try {
             await userApi.updateRole(id, draftRole);
-            toast.success('Role updated');
+            toast.success(t('toast.roleUpdated'));
             setEditingId(null);
             setPromoteUser(null);
             setReloadToken((t) => t + 1);
@@ -97,7 +100,7 @@ export default function UserList() {
         setDeleting(true);
         try {
             await userApi.remove(deleteUser.id);
-            toast.success('User deleted');
+            toast.success(t('toast.userDeleted'));
             setDeleteUser(null);
             setReloadToken((t) => t + 1);
         } catch (err) {
@@ -111,9 +114,9 @@ export default function UserList() {
         <section className="flex flex-1 flex-col gap-5">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 pl-4">Users</h1>
+                    <h1 className="text-2xl font-bold text-slate-900 pl-4">{t('dashboard.users.title')}</h1>
                     <p className="text-sm text-slate-500 text-left pl-5">
-                        {loading ? 'Loading…' : `${filtered.length} user${filtered.length === 1 ? '' : 's'}`}
+                        {loading ? t('common.loading') : t('dashboard.users.count', { count: filtered.length })}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -121,16 +124,16 @@ export default function UserList() {
                         type="text"
                         value={search}
                         onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                        placeholder="Search by name or email"
+                        placeholder={t('dashboard.users.searchPlaceholder')}
                         className="w-64 h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-slate-900"
                     />
                     <DropDownSelector<RoleFilter>
-                        label="Role"
+                        label={t('dashboard.users.colRole')}
                         value={roleFilter}
                         onChange={(v) => { setRoleFilter(v); setPage(1); }}
                         options={[
-                            { value: 'all', label: 'All' },
-                            ...ROLES.map((r) => ({ value: r, label: r })),
+                            { value: 'all', label: t('role.all') },
+                            ...ROLES.map((r) => ({ value: r, label: t(`role.${r}`) })),
                         ]}
                         className="capitalize"
                     />
@@ -141,20 +144,22 @@ export default function UserList() {
                 {error ? (
                     <div className="p-8 text-center text-sm text-red-600">{error}</div>
                 ) : loading ? (
-                    <div className="p-8 text-center text-sm text-slate-400">Loading users…</div>
+                    <div className="flex flex-col gap-2 p-4">
+                        <Skeleton count={10} className="h-12" />
+                    </div>
                 ) : filtered.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-400">No users found.</div>
+                    <div className="p-8 text-center text-sm text-slate-400">{t('dashboard.users.noUsersFound')}</div>
                 ) : (
                     <>
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[820px] text-center text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                                        <th className="pr-4 pl-8 py-3 font-semibold text-left">User</th>
-                                        <th className="px-4 py-3 font-semibold">Contact</th>
-                                        <th className="px-4 py-3 font-semibold">Address</th>
-                                        <th className="px-4 py-3 font-semibold">Role</th>
-                                        <th className="w-32 px-4 py-3 font-semibold text-right">Actions</th>
+                                        <th className="pr-4 pl-8 py-3 font-semibold text-left">{t('dashboard.users.colUser')}</th>
+                                        <th className="px-4 py-3 font-semibold">{t('dashboard.users.colContact')}</th>
+                                        <th className="px-4 py-3 font-semibold">{t('dashboard.users.colAddress')}</th>
+                                        <th className="px-4 py-3 font-semibold">{t('dashboard.users.colRole')}</th>
+                                        <th className="w-32 px-4 py-3 font-semibold text-right">{t('dashboard.users.colActions')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -187,12 +192,12 @@ export default function UserList() {
                                                             variant="compact"
                                                             value={draftRole}
                                                             onChange={setDraftRole}
-                                                            options={ROLES.map((r) => ({ value: r, label: r }))}
+                                                            options={ROLES.map((r) => ({ value: r, label: t(`role.${r}`) }))}
                                                             className="capitalize"
                                                         />
                                                     ) : (
                                                         <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold capitalize ${ROLE_STYLE[u.role]}`}>
-                                                            {u.role}
+                                                            {t(`role.${u.role}`)}
                                                         </span>
                                                     )}
                                                 </td>
@@ -201,33 +206,33 @@ export default function UserList() {
                                                         {isEditing ? (
                                                             <>
                                                                 <SubmitButton
-                                                                    type="button" loading={saving} loadingText="Saving…" onClick={() => save(u.id)}
+                                                                    type="button" loading={saving} loadingText={t('dashboard.actions.saving')} onClick={() => save(u.id)}
                                                                     className="cursor-pointer rounded-md border border-transparent bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
                                                                 >
-                                                                    Save
+                                                                    {t('dashboard.actions.save')}
                                                                 </SubmitButton>
                                                                 <button
                                                                     type="button" onClick={cancelEdit} disabled={saving}
                                                                     className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                                                                 >
-                                                                    Cancel
+                                                                    {t('dashboard.actions.cancel')}
                                                                 </button>
                                                             </>
                                                         ) : (
                                                             <>
                                                                 <button
                                                                     type="button" onClick={() => startEdit(u)} disabled={editingId != null || isSelf}
-                                                                    title={isSelf ? "You can't change your own role" : 'Edit role'}
+                                                                    title={isSelf ? t('dashboard.users.cantChangeOwnRole') : t('dashboard.users.editRole')}
                                                                     className="cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                                                                 >
-                                                                    Edit
+                                                                    {t('productDetails.edit')}
                                                                 </button>
                                                                 <button
                                                                     type="button" onClick={() => setDeleteUser(u)} disabled={editingId != null || isSelf}
-                                                                    title={isSelf ? "You can't delete yourself" : 'Delete user'}
+                                                                    title={isSelf ? t('dashboard.users.cantDeleteSelf') : t('dashboard.users.deleteUserTooltip')}
                                                                     className="cursor-pointer rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
                                                                 >
-                                                                    Delete
+                                                                    {t('common.delete')}
                                                                 </button>
                                                             </>
                                                         )}
@@ -252,10 +257,10 @@ export default function UserList() {
 
             <ConfirmModal
                 isOpen={promoteUser != null}
-                title="Promote user"
-                content={<span>Give <strong>{promoteUser?.name}</strong> the <strong className="capitalize">{draftRole}</strong> role ? This grants more access.</span>}
-                confirmText="Promote"
-                cancelText="Cancel"
+                title={t('components.confirmModal.promoteUser.title')}
+                content={t('components.confirmModal.promoteUser.content', { name: promoteUser?.name, role: t(`role.${draftRole}`) })}
+                confirmText={t('components.confirmModal.promoteUser.confirm')}
+                cancelText={t('components.confirmModal.cancel')}
                 variant="primary"
                 isLoading={saving}
                 onClose={() => { if (!saving) setPromoteUser(null); }}
@@ -264,15 +269,10 @@ export default function UserList() {
 
             <ConfirmModal
                 isOpen={deleteUser != null}
-                title="Delete user"
-                content={
-                    <span>
-                        Permanently delete <strong>{deleteUser?.name}</strong> ({deleteUser?.email})? 
-                        All associated orders, reviews, and cart data will also be removed. This cannot be undone.
-                    </span>
-                }
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={t('components.confirmModal.deleteUser.title')}
+                content={t('components.confirmModal.deleteUser.content', { name: deleteUser?.name, email: deleteUser?.email })}
+                confirmText={t('components.confirmModal.deleteUser.confirm')}
+                cancelText={t('components.confirmModal.cancel')}
                 variant="danger"
                 isLoading={deleting}
                 onClose={() => { if (!deleting) setDeleteUser(null); }}

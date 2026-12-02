@@ -7,8 +7,7 @@ import { JwtAuthGuard } from '../guards/jwt-auth.guard.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { RolesGuard } from '../guards/roles.guard.js';
 import { UserRole } from '@prisma/client';
-import { Public } from '../common/decorators/public.decorator.js';
-
+import { Throttle } from '@nestjs/throttler';
 @Controller('promos')
 export class PromosController {
   constructor(private readonly promosService: PromosService) {}
@@ -21,6 +20,7 @@ export class PromosController {
   }
 
   @Post('/validate')
+  @Throttle({ default: { ttl: 60000, limit: 10, } })
   validate(@Body() validatePromoDto: ValidatePromoDto){
     return this.promosService.validateCode(validatePromoDto);
   }

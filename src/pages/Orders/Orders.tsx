@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Navigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import avatarPlaceholder from '@/assets/avatar-placeholder.svg';
 import { orderApi } from '@/api/orderApi';
 import { useAuth } from '@/utils/auth';
@@ -19,6 +20,7 @@ const matchesTab = (c: { kind: 'order' | 'redelivery'; order: Order }, tab: TabK
           : c.kind === 'order' && c.order.status === tab;
 
 export default function Orders() {
+    const { t } = useTranslation();
     const { loggedIn, user } = useAuth();
 
     const [orders, setOrders] = useState<Order[]>([]);
@@ -225,12 +227,12 @@ export default function Orders() {
                 {/* Order list */}
                 <main className="min-w-0 flex-1">
                     <div className="flex items-center justify-between">
-                        <h1 className="m-0 text-xl font-bold text-slate-900 pl-2 md:pl-4">My Orders</h1>
+                        <h1 className="m-0 text-xl font-bold text-slate-900 pl-2 md:pl-4">{t('orders.title')}</h1>
                         <button
                             type="button"
                             onClick={handleRefresh}
                             disabled={loading}
-                            aria-label="Refresh orders"
+                            aria-label={t('orders.refreshOrders')}
                             className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-600 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             <svg
@@ -267,7 +269,7 @@ export default function Orders() {
                                     type="search"
                                     value={search}
                                     onChange={(e) => changeSearch(e.target.value)}
-                                    placeholder="Search by order ID, redeliver ID or product name…"
+                                    placeholder={t('orders.searchPlaceholder')}
                                     className="w-full rounded-lg border border-slate-200 bg-white py-2 pl-9 pr-3 text-sm text-slate-800 outline-none focus:border-slate-400"
                                 />
                             </div>
@@ -291,7 +293,7 @@ export default function Orders() {
                                                     : 'bg-white text-slate-600 border border-slate-900 hover:bg-slate-100'
                                             }`}
                                         >
-                                            {tab.label}
+                                            {t(`status.${tab.key}`)}
                                             <span
                                                 className={`rounded-full px-1.5 text-[10px] ${
                                                     active ? 'bg-white/20 text-white' : 'bg-slate-100 text-slate-500'
@@ -319,25 +321,25 @@ export default function Orders() {
                         ) : error ? (
                             <div className="rounded-2xl border border-dashed border-red-200 bg-red-50 px-6 py-12 text-center">
                                 <p className="m-0 text-sm font-medium text-red-600">
-                                    We couldn't load your orders.
+                                    {t('orders.loadError')}
                                 </p>
                                 <button
                                     type="button"
                                     onClick={handleRefresh}
                                     className="mt-3 cursor-pointer rounded-lg border border-transparent bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800"
                                 >
-                                    Try again
+                                    {t('common.tryAgain')}
                                 </button>
                             </div>
                         ) : orders.length === 0 ? (
                             <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
-                                <p className="m-0 text-sm font-medium text-slate-700">No orders yet</p>
+                                <p className="m-0 text-sm font-medium text-slate-700">{t('orders.noOrdersYet')}</p>
                             </div>
                         ) : filteredCards.length === 0 ? (
                             <div className="rounded-2xl border border-dashed border-slate-200 bg-white px-6 py-16 text-center">
-                                <p className="m-0 text-sm font-medium text-slate-700">No matching orders</p>
+                                <p className="m-0 text-sm font-medium text-slate-700">{t('orders.noMatchingOrders')}</p>
                                 <p className="m-0 mt-1 text-xs text-slate-500">
-                                    Try a different search or status filter.
+                                    {t('orders.tryDifferentFilter')}
                                 </p>
                             </div>
                         ) : (

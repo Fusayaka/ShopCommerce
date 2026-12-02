@@ -1,5 +1,6 @@
 import { useRef, useState, type ReactNode } from 'react';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 
 interface ImageUploaderProps {
     imageUrl?: string;
@@ -38,6 +39,7 @@ export default function ImageUploader({
     disabled = false,
     className = '',
 }: ImageUploaderProps) {
+    const { t } = useTranslation();
     const inputRef = useRef<HTMLInputElement>(null);
     const [tooLarge, setTooLarge] = useState(false);
 
@@ -54,12 +56,12 @@ export default function ImageUploader({
         if (!file) return;
 
         if (!file.type.startsWith('image/')) {
-            toast.error('Please select an image file');
+            toast.error(t('toast.selectImageFile'));
             return;
         }
 
         if (maxSizeMB && file.size > maxSizeMB * 1024 * 1024) {
-            toast.error(`Image size must not exceed ${maxSizeMB}MB`);
+            toast.error(t('toast.imageSizeExceeded', { maxSize: maxSizeMB }));
             setTooLarge(true);
             return;
         }
@@ -70,7 +72,7 @@ export default function ImageUploader({
 
     const defaultOverlay = (
         <span className="text-xs font-medium text-white">
-            {imageUrl ? 'Change image' : 'Upload image'}
+            {imageUrl ? t('components.imageUploader.changeImage') : t('components.imageUploader.uploadImage')}
         </span>
     );
 
@@ -92,7 +94,7 @@ export default function ImageUploader({
                     />
                 ) : (
                     placeholder ?? (
-                        <span className="px-2 text-center text-xs text-slate-400">No image</span>
+                        <span className="px-2 text-center text-xs text-slate-400">{t('components.imageUploader.noImage')}</span>
                     )
                 )}
 
@@ -104,7 +106,7 @@ export default function ImageUploader({
 
                 {uploading && (
                     <span className="absolute inset-0 flex items-center justify-center bg-white/70 text-xs font-medium text-slate-700">
-                        Uploading…
+                        {t('components.imageUploader.uploading')}
                     </span>
                 )}
             </button>
