@@ -53,7 +53,7 @@ export default function Footer(){
 
             <div className="mb-8 flex items-start gap-[60px] max-md:flex-col max-md:gap-2.5">
                 <div className="flex shrink-0 grow-0 basis-[200px] flex-col items-start text-left">
-                    <h2 className="mb-4 text-[32px] font-black">{t('footer.brand')}</h2>
+                    <h2 className="mb-4 text-[32px] font-black pt-3">{t('footer.brand')}</h2>
                     <p className="mb-4 text-left text-sm leading-[1.6] text-[#666]">Lorem ipsum dolor sit amet, consectetur adipisicing elit. Atque aspernatur quia corrupti aperiam ex ea possimus por</p>
                     <div className="flex justify-start gap-3 [&_button]:flex [&_button]:h-9 [&_button]:w-9 [&_button]:cursor-pointer [&_button]:items-center [&_button]:justify-center [&_button]:rounded-full [&_button]:border [&_button]:border-[#d1d5db] [&_button]:bg-white [&_button]:transition-all [&_button]:duration-200 [&_button:hover]:border-black [&_button:hover]:bg-[#ffd3d3] [&_img]:h-[18px] [&_img]:w-[18px]">
                         <button aria-label="Facebook">
