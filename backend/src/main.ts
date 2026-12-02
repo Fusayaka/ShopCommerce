@@ -8,18 +8,20 @@ import { HttpExceptionFilter } from "./common/filters/http-exception.filter.js";
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
-
   const configService = app.get(ConfigService);
+
+  const origin = (configService.get<string>('FRONTEND_URL') || 'http://localhost:5173').trim().replace(/\/$/, ''); 
 
   app.use(cookieParser());
   app.useGlobalFilters(new HttpExceptionFilter());
   app.enableCors({
-    origin: configService.get<string>('FRONTEND_URL') ?? true,
+    origin,
     credentials: true,
   });
   app.useGlobalPipes(new ValidationPipe({
     whitelist: true,
-    transform: true
+    transform: true,
+    forbidNonWhitelisted: true,
   }))
 
   app.setGlobalPrefix('api');
