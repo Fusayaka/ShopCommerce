@@ -11,6 +11,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { JwtAuthGuard } from './guards/jwt-auth.guard.js';
 import { JwtModule } from '@nestjs/jwt';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler'
 import { OrdersModule } from './orders/orders.module.js';
 import { PromosModule } from './promos/promos.module.js';
 
@@ -19,6 +20,15 @@ import { PromosModule } from './promos/promos.module.js';
     ConfigModule.forRoot({
       isGlobal: true,
       expandVariables: true,
+    }),
+    ThrottlerModule.forRoot({
+      throttlers: [
+        {
+          name: 'default',
+          ttl: 60000,
+          limit: 300,
+        },
+      ]
     }),
     UsersModule, 
     PrismaModule, 
@@ -33,7 +43,14 @@ import { PromosModule } from './promos/promos.module.js';
   controllers: [AppController],
   providers: [
     AppService,
-    { provide: APP_GUARD, useClass: JwtAuthGuard}
+    {
+      provide: APP_GUARD,
+      useClass: ThrottlerGuard
+    },
+    { 
+      provide: APP_GUARD, 
+      useClass: JwtAuthGuard
+    },
   ],
 })
 export class AppModule {}

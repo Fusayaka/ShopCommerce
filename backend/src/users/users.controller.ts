@@ -16,6 +16,8 @@ import { RolesGuard } from '../guards/roles.guard.js';
 import { Roles } from '../common/decorators/roles.decorator.js';
 import { type User, UserRole } from '@prisma/client';
 import { UpdateUserRoleDto } from './dto/update-user-role.dto.js';
+import { FileUploadGuard } from '../guards/file-upload.guard.js';
+import { Throttle } from '@nestjs/throttler';
 
 interface UploadedImage extends UploadableFile {
     mimetype: string;
@@ -69,6 +71,8 @@ export class UsersController {
 
     @Patch(":id")
     @UseInterceptors(FileInterceptor('file'))
+    @UseGuards(FileUploadGuard)
+    @Throttle({ default: { ttl: 60000, limit: Number(process.env.CLOUDINARY_LIMIT) || 10 }})
     update(
         @Param("id") id: number, 
         @Body() updateUSersDto: UpdateUsersDto,

@@ -22,6 +22,10 @@ _None open._
 management currently only calls `PATCH /api/users/:id/role` and `DELETE /api/users/:id`; profile
 edits go exclusively through `PATCH /api/users/me`.
 - **`ROUTES.ORDER_DETAIL`** (`src/constants/routes.ts`) is marked *"Not implement yet"*.
+- **Upload throttle is tuned for the free Cloudinary tier.** The image-upload endpoints are rate-limited
+  via `CLOUDINARY_LIMIT` (`@Throttle` on `PATCH /api/users/:id`) to stay under the free plan's quota and
+  slow upload speed. On a paid Cloudinary plan or a switch to AWS S3 — which are fast and effectively
+  unmetered for this scale — raise `CLOUDINARY_LIMIT` or drop the throttle entirely.
 
 ## 3. TODO
 
