@@ -1,9 +1,10 @@
-import { useState } from 'react'
+import { useState } from 'react';
 import axios from 'axios';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { setAuth, setToken, useAuth } from '@/utils/auth';
 import { loginApi } from '@/api/loginApi';
 import { FormField, SubmitButton } from '@/components';
+import { useTranslation } from 'react-i18next';
 
 const SOCIAL_ICON = "h-[18px] w-[18px] shrink-0";
 const CARD = "flex max-h-full w-[90%] max-w-[420px] flex-col overflow-y-auto p-8 max-md:px-[1.3rem] max-md:py-[1.5rem] md:p-10";
@@ -22,12 +23,19 @@ const panelCls = (active: boolean, side: "in" | "up") => {
     return `${base} absolute invisible opacity-0 pointer-events-none ${side === "in" ? "-translate-x-full" : "translate-x-full"}`;
 };
 
-const SocialRow = ({ onSocial }: { onSocial: (provider: string) => void }) => (
-    <div className="mx-auto mt-[0.2rem] flex max-w-[80%] justify-center gap-2.5">
-        <button type="button" className={SOCIAL_BTN} onClick={() => onSocial('Google')}><GoogleIcon />Google</button>
-        <button type="button" className={SOCIAL_BTN} onClick={() => onSocial('Facebook')}><FacebookIcon />Facebook</button>
-    </div>
-);
+const SocialRow = ({ onSocial }: { onSocial: (provider: string) => void }) => {
+    const { t } = useTranslation();
+    return (
+        <div className="mx-auto mt-[0.2rem] flex max-w-[80%] justify-center gap-2.5">
+            <button type="button" className={SOCIAL_BTN} onClick={() => onSocial('Google')}>
+                <GoogleIcon />{t('auth.google')}
+            </button>
+            <button type="button" className={SOCIAL_BTN} onClick={() => onSocial('Facebook')}>
+                <FacebookIcon />{t('auth.facebook')}
+            </button>
+        </div>
+    );
+};
 
 const GoogleIcon = () => (
     <svg className={SOCIAL_ICON} viewBox="0 0 48 48" aria-hidden="true">
@@ -44,8 +52,9 @@ const FacebookIcon = () => (
     </svg>
 );
 
-export default function Login(){
+export default function Login() {
     const [isLogin, setIsLogin] = useState<boolean>(true);
+    const { t, i18n } = useTranslation();
 
     const [name, setName] = useState("");
     const [email, setEmail] = useState("");
@@ -54,16 +63,16 @@ export default function Login(){
     const [error, setError] = useState("");
     const [fieldErrors, setFieldErrors] = useState<{ name?: string; email?: string; password?: string; confirmPassword?: string }>({});
     const [isLoading, setIsLoading] = useState(false);
-    
+
     const navigate = useNavigate();
     const location = useLocation();
     const from = location.state?.from || '/';
 
     const { loggedIn } = useAuth();
-    if (loggedIn) {navigate(from, {replace: true})};
+    if (loggedIn) {
+        navigate(from, { replace: true });
+    }
 
-
-    // Đổi giữa Sign In / Sign Up.
     const switchMode = (toLogin: boolean) => {
         setError('');
         setFieldErrors({});
@@ -80,35 +89,38 @@ export default function Login(){
         const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
         if (!isLogin && !name.trim()) {
-            fields.name = 'Please enter your name';
+            fields.name = t('auth.nameRequired');
         }
 
         if (!email.trim()) {
-            fields.email = 'Please enter your email';
+            fields.email = t('auth.errEmailRequired');
         } else if (!emailPattern.test(email)) {
-            fields.email = 'Please enter a valid email address';
+            fields.email = t('auth.emailInvalid');
         }
 
         if (!password) {
-            fields.password = 'Please enter your password';
+            fields.password = t('auth.errPasswordRequired');
         } else if (!isLogin) {
             if (password.length < 6) {
-                fields.password = 'Password must be at least 6 characters long';
+                fields.password = t('auth.errPasswordMin');
             } else {
                 const missing: string[] = [];
-                if (!/[a-z]/.test(password)) missing.push('a lowercase letter');
-                if (!/\d/.test(password)) missing.push('a number');
+                if (!/[a-z]/.test(password)) missing.push(t('auth.errPasswordLowercase'));
+                if (!/\d/.test(password)) missing.push(t('auth.errPasswordNumber'));
                 if (missing.length) {
-                    fields.password = `Password must contain ${missing.join(' and ')}`;
+                    const joiner = i18n.resolvedLanguage === 'ja' ? 'と' : i18n.resolvedLanguage === 'vi' ? ' và ' : ' and ';
+                    fields.password = t('auth.errPasswordRequirements', {
+                        requirements: missing.join(joiner),
+                    });
                 }
             }
         }
 
         if (!isLogin) {
             if (!confirmPassword) {
-                fields.confirmPassword = 'Please confirm your password';
+                fields.confirmPassword = t('auth.errConfirmPasswordRequired');
             } else if (password !== confirmPassword) {
-                fields.confirmPassword = 'Passwords do not match';
+                fields.confirmPassword = t('auth.errPasswordsMismatch');
             }
         }
 
@@ -129,28 +141,22 @@ export default function Login(){
         setIsLoading(true);
 
         try {
-            if (isLogin){
+            if (isLogin) {
                 const response = await axios.post(
                     'http://localhost:3000/api/auth/login',
                     { email, password },
                     { withCredentials: true }
                 );
-                
+
                 const token = response.data.accessToken;
-                // Lưu token trước để axiosClient đính kèm cho /auth/me.
                 setToken(token);
 
-                // Lấy thông tin người dùng để hiển thị (tên/email/avatar).
-                // Nếu lỗi vẫn coi là đã đăng nhập, chỉ thiếu thông tin hiển thị.
                 const me = await loginApi.getMe().catch(() => null);
-
-                // Cập nhật trạng thái đăng nhập + phát sự kiện -> Header đổi UI ngay.
                 setAuth(token, me);
 
                 setName('');
-                navigate(from, {replace: true});
-            }
-            else {
+                navigate(from, { replace: true });
+            } else {
                 const response = await axios.post(
                     'http://localhost:3000/api/auth/register',
                     { email, password, name },
@@ -167,16 +173,15 @@ export default function Login(){
                 setIsLogin(true);
                 setPassword('');
                 setConfirmPassword('');
-                navigate(from, {replace: true});
+                navigate(from, { replace: true });
             }
-        }
-        catch (err: unknown) {
+        } catch (err: unknown) {
             const apiErr = err as { response?: { data?: { message?: string | string[] } } };
             const raw = apiErr.response?.data?.message;
             const messages: string[] = Array.isArray(raw) ? raw : raw ? [raw] : [];
 
             if (messages.length === 0) {
-                setError('Error in connecting to server');
+                setError(t('auth.errServerConnection'));
                 return;
             }
 
@@ -196,14 +201,12 @@ export default function Login(){
             }
             setFieldErrors(fields);
             if (rest.length) setError(rest.join(', '));
-        }
-        finally {
+        } finally {
             setIsLoading(false);
         }
     };
 
     const handleSocialLogin = (provider: string) => {
-        // TODO: implement login with social link
         console.log(`Login with ${provider} clicked!`);
     };
 
@@ -216,11 +219,11 @@ export default function Login(){
             >
                 <div className={panelCls(isLogin, "in")}>
                     <div className={CARD}>
-                        <h2 className={TITLE}>Sign In</h2>
+                        <h2 className={TITLE}>{t('auth.signIn')}</h2>
                         <p className={SWITCH_TOP}>
-                            Don't have an account?{' '}
+                            {t('auth.noAccount')}{' '}
                             <button type="button" onClick={() => switchMode(false)} className={SWITCH_LINK}>
-                                Sign Up
+                                {t('auth.signUp')}
                             </button>
                         </p>
 
@@ -232,7 +235,7 @@ export default function Login(){
                                 type="email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                placeholder="Email"
+                                placeholder={t('auth.emailPlaceholder')}
                                 error={fieldErrors.email}
                                 wrapperClassName={GROUP}
                             />
@@ -242,18 +245,18 @@ export default function Login(){
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Password"
+                                placeholder={t('auth.passwordPlaceholder')}
                                 error={fieldErrors.password}
                                 wrapperClassName={GROUP}
                             />
 
-                            <SubmitButton loading={isLoading} loadingText="Processing..." className={BUTTON}>
-                                Sign In
+                            <SubmitButton loading={isLoading} loadingText={t('components.modal.processing')} className={BUTTON}>
+                                {t('auth.signIn')}
                             </SubmitButton>
                         </form>
 
                         <div className={DIVIDER}>
-                            <span>Or continue with </span>
+                            <span>{t('auth.orContinueWith')}</span>
                         </div>
 
                         <SocialRow onSocial={handleSocialLogin} />
@@ -262,11 +265,11 @@ export default function Login(){
 
                 <div className={panelCls(!isLogin, "up")}>
                     <div className={CARD}>
-                        <h2 className={TITLE}>Sign Up</h2>
+                        <h2 className={TITLE}>{t('auth.signUp')}</h2>
                         <p className={SWITCH_TOP}>
-                            Already have an account?{' '}
+                            {t('auth.haveAccount')}{' '}
                             <button type="button" onClick={() => switchMode(true)} className={SWITCH_LINK}>
-                                Sign In
+                                {t('auth.signIn')}
                             </button>
                         </p>
 
@@ -278,7 +281,7 @@ export default function Login(){
                                 type="text"
                                 value={name}
                                 onChange={(e) => setName(e.target.value)}
-                                placeholder="Name"
+                                placeholder={t('auth.namePlaceholder')}
                                 error={fieldErrors.name}
                                 wrapperClassName={GROUP}
                             />
@@ -288,7 +291,7 @@ export default function Login(){
                                 type="email"
                                 value={email}
                                 onChange={(e) => setEmail(e.target.value)}
-                                placeholder="Email"
+                                placeholder={t('auth.emailPlaceholder')}
                                 error={fieldErrors.email}
                                 wrapperClassName={GROUP}
                             />
@@ -298,7 +301,7 @@ export default function Login(){
                                 type="password"
                                 value={password}
                                 onChange={(e) => setPassword(e.target.value)}
-                                placeholder="Password"
+                                placeholder={t('auth.passwordPlaceholder')}
                                 error={fieldErrors.password}
                                 wrapperClassName={GROUP}
                             />
@@ -308,24 +311,23 @@ export default function Login(){
                                 type="password"
                                 value={confirmPassword}
                                 onChange={(e) => setConfirmPassword(e.target.value)}
-                                placeholder="Confirm Password"
+                                placeholder={t('auth.confirmPasswordPlaceholder')}
                                 error={fieldErrors.confirmPassword}
                                 wrapperClassName={GROUP}
                             />
 
-                            <SubmitButton loading={isLoading} loadingText="Processing..." className={BUTTON}>
-                                Register
+                            <SubmitButton loading={isLoading} loadingText={t('components.modal.processing')} className={BUTTON}>
+                                {t('auth.register')}
                             </SubmitButton>
                         </form>
 
                         <div className={DIVIDER}>
-                            <span>Or continue with</span>
+                            <span>{t('auth.orContinueWith')}</span>
                         </div>
 
                         <SocialRow onSocial={handleSocialLogin} />
                     </div>
                 </div>
-
             </div>
         </div>
     );

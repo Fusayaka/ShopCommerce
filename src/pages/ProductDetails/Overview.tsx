@@ -9,12 +9,14 @@ import { cartApi } from '@/api/cartApi';
 import { notifyCartChanged } from '@/utils/cartCount';
 import { productApi } from '@/api/productApi';
 import { toast } from 'react-toastify';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '@/utils/auth';
 import { ConfirmModal } from '@/components';
 import { SIZES, COLORS } from '@/constants/catalog';
 import { ROUTES } from '@/constants/routes';
 
 export default function Overview() {
+    const { t } = useTranslation();
     const {productId} = useParams<{ productId: string }>();
     const navigate = useNavigate();
 
@@ -74,13 +76,13 @@ export default function Overview() {
                 setQuantity(curQuantity - 1);
             }
             else {
-                toast.error("Quantity must not be less than 1!");
+                toast.error(t('toast.quantityMin'));
                 setQuantity(1);
             }
         }
         else if (type === 'increase'){
             if (selectedStock != undefined && curQuantity >= selectedStock.stock){
-                toast.error("Can not buy more than stock inventory!");
+                toast.error(t('toast.cannotBuyMoreThanStock'));
                 return;
             }
             setQuantity(curQuantity + 1);
@@ -106,13 +108,13 @@ export default function Overview() {
 
     const addSelectionToCart = async (): Promise<boolean> => {
         if (!user) {
-            toast.error("Please log in to add items to your cart.");
+            toast.error(t('toast.loginToAddToCart'));
             navigate(ROUTES.LOGIN);
             return false;
         }
 
         if (!color || !size){
-            toast.error("Please choose size and color!");
+            toast.error(t('toast.chooseSizeAndColor'));
             return false;
         }
 
@@ -120,11 +122,11 @@ export default function Overview() {
             (s) => s.size === size && s.color === color,
         );
         if (!selectedStock){
-            toast.error("This option is not available!");
+            toast.error(t('toast.optionNotAvailable'));
             return false;
         }
         if (selectedStock.stock <= 0){
-            toast.error("This option is out of stock!");
+            toast.error(t('toast.optionOutOfStock'));
             return false;
         }
 
@@ -137,7 +139,7 @@ export default function Overview() {
             return true;
         }
         catch {
-            toast.error("Could not add to your cart!");
+            toast.error(t('toast.couldNotAddToCart'));
             return false;
         }
     };
@@ -149,7 +151,7 @@ export default function Overview() {
 
     const executeAddtoCart = async () => {
         const added = await addSelectionToCart();
-        if (added) toast.success("Added to cart!");
+        if (added) toast.success(t('toast.addedToCart'));
     };
 
     const executeBuyNow = async () => {
@@ -289,10 +291,10 @@ export default function Overview() {
                         <hr className={divider}/>
 
                         <div>
-                            <span className={selectorLabel}>Select colors</span>
+                            <span className={selectorLabel}>{t('productDetails.selectColors')}</span>
                             <div className="flex justify-start gap-4">
                                 {availableColors.length === 0 ? (
-                                    <span className="text-sm text-[#999] italic">Currently unavailable</span>
+                                    <span className="text-sm text-[#999] italic">{t('productDetails.currentlyUnavailable')}</span>
                                 ) : (
                                     availableColors.map(c => (
                                         <button
@@ -308,7 +310,7 @@ export default function Overview() {
                         <hr className={divider}/>
 
                         <div>
-                            <span className={selectorLabel}>Choose Size</span>
+                            <span className={selectorLabel}>{t('productDetails.chooseSize')}</span>
                             <div className="flex flex-wrap justify-start gap-3">
                                 {SIZES.map(s => {
                                     const disabled = !color || !variantExists(color, s);
@@ -334,9 +336,9 @@ export default function Overview() {
 
                         {selectedStock && (
                             outOfStock ? (
-                                <p className="m-0 mb-4 pt-5 text-lg font-semibold text-[#ff3333]">Out of stock</p>
+                                <p className="m-0 mb-4 pt-5 text-lg font-semibold text-[#ff3333]">{t('productDetails.outOfStock')}</p>
                             ) : (
-                                <p className="m-0 mb-4 pt-5 text-lg font-semibold text-[#666]">In stock: {selectedStock.stock}</p>
+                                <p className="m-0 mb-4 pt-5 text-lg font-semibold text-[#666]">{t('productDetails.inStock', { count: selectedStock.stock })}</p>
                             )
                         )}
 
@@ -353,23 +355,23 @@ export default function Overview() {
                                     />
                                     <button onClick={() => handleQuantityChange('increase')}>+</button>
                                 </div>
-                                <button className="w-2/5 cursor-pointer rounded-[40px] border-none bg-black text-base font-medium text-white transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40 max-md:w-auto max-md:flex-auto max-md:px-5 max-md:py-4 max-md:text-sm max-md:whitespace-nowrap" onClick={handleAddtoCart} disabled={!selectedStock || outOfStock}>Add to Cart</button>
+                                <button className="w-2/5 cursor-pointer rounded-[40px] border-none bg-black text-base font-medium text-white transition-opacity hover:opacity-80 disabled:cursor-not-allowed disabled:opacity-40 max-md:w-auto max-md:flex-auto max-md:px-5 max-md:py-4 max-md:text-sm max-md:whitespace-nowrap" onClick={handleAddtoCart} disabled={!selectedStock || outOfStock}>{t('productDetails.addToCart')}</button>
                             </div>
-                            <button className="w-[calc(40%+150px+20px)] cursor-pointer rounded-[40px] border border-black bg-white py-3 text-base font-medium text-black transition-colors enabled:hover:bg-black enabled:hover:text-white disabled:cursor-not-allowed disabled:opacity-40 max-md:w-full max-md:py-4" onClick={handleBuyNow} disabled={!selectedStock || outOfStock}>Buy Now</button>
+                            <button className="w-[calc(40%+150px+20px)] cursor-pointer rounded-[40px] border border-black bg-white py-3 text-base font-medium text-black transition-colors enabled:hover:bg-black enabled:hover:text-white disabled:cursor-not-allowed disabled:opacity-40 max-md:w-full max-md:py-4" onClick={handleBuyNow} disabled={!selectedStock || outOfStock}>{t('productDetails.buyNow')}</button>
                         </div>
 
                         <ConfirmModal
                             isOpen={pendingAction !== null}
                             onClose={() => setPendingAction(null)}
                             onConfirm={handleConfirmLogin}
-                            title="Login Required"
+                            title={t('components.confirmModal.loginRequired.title')}
                             content={
                             pendingAction === 'buy'
-                                ? "You need to log in to proceed with direct checkout."
-                                : "You need to log in to add items to your shopping cart."
+                                ? t('components.confirmModal.loginRequired.contentBuy')
+                                : t('components.confirmModal.loginRequired.contentCart')
                             }
-                            confirmText="Login"
-                            cancelText="Continue Browsing"
+                            confirmText={t('components.confirmModal.loginRequired.confirm')}
+                            cancelText={t('components.confirmModal.loginRequired.cancel')}
                             variant="primary"
                         />
                     </div>

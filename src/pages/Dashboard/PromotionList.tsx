@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Skeleton from '@/components/Skeleton';
+import { useTranslation } from 'react-i18next';
 import { promoApi, type PromoPayload } from '@/api/promoApi';
 import type { PromoCode } from '@/types';
 import { ConfirmModal, Pagination, DropDownSelector, FormField, SubmitButton } from '@/components';
@@ -48,6 +49,7 @@ const toNum = (s: string): number | null => {
 };
 
 export default function PromotionList() {
+    const { t } = useTranslation();
     const [promos, setPromos] = useState<PromoCode[]>([]);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
@@ -75,13 +77,13 @@ export default function PromotionList() {
                 setError(null);
             } catch (err) {
                 console.error('Failed to load promotions:', err);
-                if (!cancelled) setError('Failed to load promotions. Please try again.');
+                if (!cancelled) setError(t('dashboard.loadError'));
             } finally {
                 if (!cancelled) setLoading(false);
             }
         })();
         return () => { cancelled = true; };
-    }, [reloadToken]);
+    }, [reloadToken, t]);
 
     const filtered = promos.filter((p) => {
         if (search.trim() && !p.code.toLowerCase().includes(search.trim().toLowerCase())) return false;
@@ -117,17 +119,17 @@ export default function PromotionList() {
         const code = draft.code.trim().toUpperCase();
         const value = toNum(draft.value);
 
-        if (isNew && !code) return toast.error('Code is required.');
-        if (isNew && draft.expiredAt && isExpired(draft.expiredAt)) return toast.error('Expiry date is already in the past.');
-        if (value == null || value <= 0) return toast.error('Discount value must be greater than 0.');
-        if (draft.type === 'percent' && value > 100) return toast.error('Percentage must be between 1 and 100.');
+        if (isNew && !code) return toast.error(t('toast.promoCodeRequired'));
+        if (isNew && draft.expiredAt && isExpired(draft.expiredAt)) return toast.error(t('toast.promoExpiryPast'));
+        if (value == null || value <= 0) return toast.error(t('toast.promoDiscountPositive'));
+        if (draft.type === 'percent' && value > 100) return toast.error(t('toast.promoPercentageRange'));
 
         if (draft.type === 'percent') {
             // The discount at the minimum order must not already exceed the cap, or the cap always binds and the % is moot.
             const max = toNum(draft.maxDiscount);
             const min = toNum(draft.minToApply);
             if (max != null && min != null && (min * value) / 100 > max) {
-                return toast.error(`At the min order $${min}, ${value}% is $${((min * value) / 100).toFixed(2)}, above the max discount $${max}. Raise max discount or lower min order.`);
+                return toast.error(t('toast.promoMaxDiscountWarning', { min, value, amount: ((min * value) / 100).toFixed(2), max }));
             }
         }
 
@@ -144,10 +146,10 @@ export default function PromotionList() {
         try {
             if (isNew) {
                 await promoApi.create(payload);
-                toast.success('Promotion created');
+                toast.success(t('toast.promotionCreated'));
             } else {
                 await promoApi.update(payload);
-                toast.success('Promotion updated');
+                toast.success(t('toast.promotionUpdated'));
             }
             setEditingCode(null);
             setDraft(emptyDraft());
@@ -164,11 +166,11 @@ export default function PromotionList() {
         setDeleting(true);
         try {
             await promoApi.remove(deleteCode);
-            toast.success('Promotion deleted');
+            toast.success(t('toast.promotionDeleted'));
             setDeleteCode(null);
             setReloadToken((t) => t + 1);
-        } catch (err) {
-            console.error('Failed to delete promotion:', err);
+        } catch {
+            // toast show error
         } finally {
             setDeleting(false);
         }
@@ -183,7 +185,7 @@ export default function PromotionList() {
                     <FormField
                         value={draft.code}
                         onChange={(e) => setDraft((d) => ({ ...d, code: e.target.value }))}
-                        placeholder="CODE"
+                        placeholder={t('dashboard.promotions.codePlaceholder')}
                         inputClassName="h-9 w-27 uppercase mx-2"
                     />
                 ) : (
@@ -196,8 +198,8 @@ export default function PromotionList() {
                     value={draft.type}
                     onChange={(type) => setDraft((d) => ({ ...d, type }))}
                     options={[
-                        { value: 'percent', label: 'Percentage (%)' },
-                        { value: 'fixed', label: 'Fixed Amount' },
+                        { value: 'percent', label: t('dashboard.promotions.typePercent') },
+                        { value: 'fixed', label: t('dashboard.promotions.typeFixed') },
                     ]}
                     className='h-9'
                 />
@@ -215,7 +217,7 @@ export default function PromotionList() {
                     type="number" min={0} value={draft.maxDiscount}
                     onChange={(e) => setDraft((d) => ({ ...d, maxDiscount: e.target.value }))}
                     disabled={draft.type !== 'percent'}
-                    placeholder={draft.type === 'percent' ? '$ max' : '—'}
+                    placeholder={draft.type === 'percent' ? t('dashboard.promotions.maxPlaceholder') : '—'}
                     className={`${cellInput} disabled:bg-slate-100 disabled:text-slate-400`}
                 />
             </td>
@@ -223,7 +225,7 @@ export default function PromotionList() {
                 <input
                     type="number" min={0} value={draft.minToApply}
                     onChange={(e) => setDraft((d) => ({ ...d, minToApply: e.target.value }))}
-                    placeholder="$ min"
+                    placeholder={t('dashboard.promotions.minPlaceholder')}
                     className={cellInput}
                 />
             </td>
@@ -237,16 +239,16 @@ export default function PromotionList() {
             <td className="px-4 py-3">
                 <div className="flex items-center justify-end gap-2">
                     <SubmitButton
-                        type="button" loading={saving} loadingText={isNew ? 'Adding…' : 'Saving…'} onClick={save}
+                        type="button" loading={saving} loadingText={isNew ? t('dashboard.actions.adding') : t('dashboard.actions.saving')} onClick={save}
                         className="cursor-pointer rounded-md border border-transparent bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:opacity-50"
                     >
-                        {isNew ? 'Add' : 'Save'}
+                        {isNew ? t('dashboard.actions.add') : t('dashboard.actions.save')}
                     </SubmitButton>
                     <button
                         type="button" onClick={cancelEdit} disabled={saving}
                         className="cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                     >
-                        Cancel
+                        {t('dashboard.actions.cancel')}
                     </button>
                 </div>
             </td>
@@ -257,9 +259,9 @@ export default function PromotionList() {
         <section className="flex flex-1 flex-col gap-5">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 pl-4">Promotions</h1>
+                    <h1 className="text-2xl font-bold text-slate-900 pl-4">{t('dashboard.promotions.title')}</h1>
                     <p className="text-sm text-slate-500 text-left pl-5">
-                        {loading ? 'Loading…' : `${filtered.length} promo${filtered.length === 1 ? '' : 's'}`}
+                        {loading ? t('common.loading') : t('dashboard.promotions.count', { count: filtered.length })}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
@@ -267,17 +269,17 @@ export default function PromotionList() {
                         type="text"
                         value={search}
                         onChange={(e) => { setSearch(e.target.value); setPage(1); }}
-                        placeholder="Search by code"
+                        placeholder={t('dashboard.promotions.searchPlaceholder')}
                         className="w-56 h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-slate-900"
                     />
                     <DropDownSelector<TypeFilter>
-                        label="Type"
+                        label={t('dashboard.promotions.colType')}
                         value={typeFilter}
                         onChange={(v) => { setTypeFilter(v); setPage(1); }}
                         options={[
-                            { value: 'all', label: 'All' },
-                            { value: 'percent', label: 'Percentage (%)' },
-                            { value: 'fixed', label: 'Fixed Amount' },
+                            { value: 'all', label: t('dashboard.promotions.typeAll') },
+                            { value: 'percent', label: t('dashboard.promotions.typePercent') },
+                            { value: 'fixed', label: t('dashboard.promotions.typeFixed') },
                         ]}
                     />
                     <button
@@ -286,7 +288,7 @@ export default function PromotionList() {
                         disabled={editingCode === NEW_ROW}
                         className="shrink-0 cursor-pointer rounded-lg border-none bg-slate-900 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-slate-800 disabled:opacity-50"
                     >
-                        + New
+                        {t('dashboard.actions.addNew')}
                     </button>
                 </div>
             </header>
@@ -299,29 +301,29 @@ export default function PromotionList() {
                         <Skeleton count={10} className="h-12" />
                     </div>
                 ) : filtered.length === 0 && editingCode !== NEW_ROW ? (
-                    <div className="p-8 text-center text-sm text-slate-400">No promotions found.</div>
+                    <div className="p-8 text-center text-sm text-slate-400">{t('dashboard.promotions.noPromotionsFound')}</div>
                 ) : (
                     <>
                         <div className="overflow-x-auto">
                             <table className="w-full min-w-[820px] text-center text-sm">
                                 <thead>
                                     <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                                        <th className="pr-4 pl-8 py-3 font-semibold text-left">Code</th>
-                                        <th className="px-4 py-3 font-semibold">Type</th>
-                                        <th className="px-4 py-3 font-semibold">Value</th>
-                                        <th className="px-4 py-3 font-semibold">Max discount ($)</th>
-                                        <th className="px-4 py-3 font-semibold">Min order ($)</th>
+                                        <th className="pr-4 pl-8 py-3 font-semibold text-left">{t('dashboard.promotions.colCode')}</th>
+                                        <th className="px-4 py-3 font-semibold">{t('dashboard.promotions.colType')}</th>
+                                        <th className="px-4 py-3 font-semibold">{t('dashboard.promotions.colValue')}</th>
+                                        <th className="px-4 py-3 font-semibold">{t('dashboard.promotions.colMaxDiscount')}</th>
+                                        <th className="px-4 py-3 font-semibold">{t('dashboard.promotions.colMinOrder')}</th>
                                         <th className="px-4 py-3 font-semibold">
                                             <button
                                                 type="button"
                                                 onClick={toggleExpSort}
                                                 className="inline-flex cursor-pointer items-center justify-center gap-1 border-none bg-transparent p-0 align-middle text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-900"
                                             >
-                                                Expires
+                                                {t('dashboard.promotions.colExpires')}
                                                 <span className="text-[10px]">{expDir === 'asc' ? '▲' : '▼'}</span>
                                             </button>
                                         </th>
-                                        <th className="w-32 px-4 py-3 font-semibold text-right">Actions</th>
+                                        <th className="w-32 px-4 py-3 font-semibold text-right">{t('dashboard.promotions.colActions')}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -334,7 +336,7 @@ export default function PromotionList() {
                                                 <td className="pr-4 pl-6 py-3 text-left font-semibold text-slate-900">{p.code}</td>
                                                 <td className="px-4 py-3">
                                                     <span className={`inline-block rounded-full px-2 py-0.5 text-xs font-semibold ${promoType(p) === 'percent' ? 'bg-indigo-50 text-indigo-700' : 'bg-emerald-50 text-emerald-700'}`}>
-                                                        {promoType(p) === 'percent' ? 'Percentage' : 'Fixed Value'}
+                                                        {promoType(p) === 'percent' ? t('dashboard.promotions.typePercent') : t('dashboard.promotions.typeFixed')}
                                                     </span>
                                                 </td>
                                                 <td className="px-4 py-3 font-medium text-slate-700">
@@ -348,7 +350,7 @@ export default function PromotionList() {
                                                 </td>
                                                 <td className="px-4 py-3">
                                                     {!p.expiredAt ? (
-                                                        <span className="text-slate-400">No expiry</span>
+                                                        <span className="text-slate-400">{t('dashboard.promotions.noExpiry')}</span>
                                                     ) : <span className={isExpired(p.expiredAt) ? "font-semibold text-red-600" : "text-slate-600"}>
                                                             {formatDate(p.expiredAt)}
                                                         </span>
@@ -360,13 +362,13 @@ export default function PromotionList() {
                                                             type="button" onClick={() => startEdit(p)} disabled={editingCode != null}
                                                             className="cursor-pointer rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-50"
                                                         >
-                                                            Edit
+                                                            {t('productDetails.edit')}
                                                         </button>
                                                         <button
                                                             type="button" onClick={() => setDeleteCode(p.code)} disabled={editingCode != null}
                                                             className="cursor-pointer rounded-md border border-red-200 bg-white px-2.5 py-1 text-xs font-semibold text-red-600 hover:bg-red-50 disabled:opacity-50"
                                                         >
-                                                            Delete
+                                                            {t('common.delete')}
                                                         </button>
                                                     </div>
                                                 </td>
@@ -389,10 +391,10 @@ export default function PromotionList() {
 
             <ConfirmModal
                 isOpen={deleteCode != null}
-                title="Delete promotion"
-                content={<span>Delete <strong>{deleteCode}</strong>? This hides the code from customers.</span>}
-                confirmText="Delete"
-                cancelText="Cancel"
+                title={t('components.confirmModal.deletePromotion.title')}
+                content={t('components.confirmModal.deletePromotion.content', { code: deleteCode })}
+                confirmText={t('components.confirmModal.deletePromotion.confirm')}
+                cancelText={t('components.confirmModal.cancel')}
                 variant="danger"
                 isLoading={deleting}
                 onClose={() => { if (!deleting) setDeleteCode(null); }}

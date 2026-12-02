@@ -1,5 +1,6 @@
 import { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { orderApi } from '@/api/orderApi';
 import { promoApi } from '@/api/promoApi';
@@ -20,6 +21,7 @@ interface PaymentProps {
 
 export default function Payment({ subtotal, itemCount }: PaymentProps) {
   const navigate = useNavigate();
+  const { t } = useTranslation();
   const { user } = useAuth();
   const [address, setAddress] = useState<string>(user?.address ?? '');
   const [contact, setContact] = useState<string>(user?.contact ?? '');
@@ -50,14 +52,14 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
         setdiscount(discountVal);
         setAppliedPromo(codeToValidate);
         setPromoMessage({
-          text: `Applied successfully! Saved $${formatPrice(discountVal)}`,
+          text: t('promo.appliedSuccess', { amount: formatPrice(discountVal) }),
           type: 'success',
         });
       } else {
         setdiscount(0);
         setAppliedPromo(null);
         setPromoMessage({
-          text: data.message || 'Invalid or expired promo code.',
+          text: data.message || t('promo.invalidOrExpired'),
           type: 'error',
         });
       }
@@ -65,15 +67,15 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
       setdiscount(0);
       setAppliedPromo(null);
       const apiErr = err as { response?: { data?: { message?: string } }; message?: string };
-      const msg = apiErr?.response?.data?.message || apiErr?.message || 'Invalid or expired promo code.';
+      const msg = apiErr?.response?.data?.message || apiErr?.message || t('promo.invalidOrExpired');
       setPromoMessage({
-        text: typeof msg === 'string' ? msg : 'Error validating code',
+        text: typeof msg === 'string' ? msg : t('promo.errorValidatingCode'),
         type: 'error',
       });
     } finally {
       setValidatingPromo(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     if (!appliedPromo) return;
@@ -90,12 +92,12 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
     const code = promoInput.trim();
 
     if (!code) {
-      setPromoMessage({ text: 'Please enter a promo code.', type: 'error' });
+      setPromoMessage({ text: t('promo.enterCode'), type: 'error' });
       return;
     }
 
     if (appliedPromo === code) {
-      setPromoMessage({ text: 'Promo code is already applied.', type: 'error' });
+      setPromoMessage({ text: t('promo.alreadyApplied'), type: 'error' });
       return;
     }
 
@@ -104,7 +106,7 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
 
   const handlePlaceOrder = async () => {
     if (itemCount === 0 || safeSubtotal === 0) {
-      toast.error('Your cart is empty.');
+      toast.error(t('toast.cartEmpty'));
       return;
     }
 
@@ -112,12 +114,12 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
     const trimmedContact = contact.trim();
 
     if (!trimmedAddress) {
-      toast.error('Please enter a delivery address.');
+      toast.error(t('toast.enterAddress'));
       return;
     }
 
     if (!trimmedContact) {
-      toast.error('Please enter a contact number.');
+      toast.error(t('toast.enterContact'));
       return;
     }
 
@@ -132,7 +134,7 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
       });
 
       notifyCartChanged();
-      toast.success('Order placed successfully!');
+      toast.success(t('toast.orderPlaced'));
       navigate(ROUTES.ORDERS);
     } catch (err: unknown) {
       console.error('Failed to place order:', err);
@@ -153,14 +155,14 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
   return (
     <div className="mt-4 box-border w-full">
       <div className="mb-5 box-border rounded-xl border border-[#e5e7eb] bg-white px-5 py-4 max-md:px-3 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
-        <p className="m-0 mb-3.5 text-[15px] font-bold text-[#111827]">Delivery Details</p>
+        <p className="m-0 mb-3.5 text-[15px] font-bold text-[#111827]">{t('checkout.deliveryDetails')}</p>
 
         <div className="mb-3 text-left flex flex-col gap-1.5 [&_input]:box-border [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-[#e5e7eb] [&_input]:bg-[#f9fafb] [&_input]:px-3.5 [&_input]:py-2.5 [&_input]:text-sm [&_input]:text-[#111827] [&_input]:outline-none [&_input]:transition-colors [&_input:focus]:border-[#111827] [&_input:focus]:bg-white [&_label]:pl-4 [&_label]:max-md:pl-3 [&_label]:text-[12.5px] [&_label]:font-semibold [&_label]:tracking-[0.02em] [&_label]:text-[#4b5563] [&_label]:uppercase">
-          <label htmlFor="shipping-address">Address</label>
+          <label htmlFor="shipping-address">{t('checkout.address')}</label>
           <input
             id="shipping-address"
             type="text"
-            placeholder="Enter delivery address"
+            placeholder={t('checkout.addressPlaceholder')}
             value={address}
             maxLength={FIELD_LIMITS.address}
             onChange={(e) => setAddress(e.target.value)}
@@ -168,11 +170,11 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
         </div>
 
         <div className="mb-3 text-left flex flex-col gap-1.5 [&_input]:box-border [&_input]:w-full [&_input]:rounded-lg [&_input]:border [&_input]:border-[#e5e7eb] [&_input]:bg-[#f9fafb] [&_input]:px-3.5 [&_input]:py-2.5 [&_input]:text-sm [&_input]:text-[#111827] [&_input]:outline-none [&_input]:transition-colors [&_input:focus]:border-[#111827] [&_input:focus]:bg-white [&_label]:pl-4 [&_label]:max-md:pl-3 [&_label]:text-[12.5px] [&_label]:font-semibold [&_label]:tracking-[0.02em] [&_label]:text-[#4b5563] [&_label]:uppercase">
-          <label htmlFor="shipping-contact">Contact</label>
+          <label htmlFor="shipping-contact">{t('checkout.contact')}</label>
           <input
             id="shipping-contact"
             type="text"
-            placeholder="Enter contact number"
+            placeholder={t('checkout.contactPlaceholder')}
             value={contact}
             maxLength={FIELD_LIMITS.contact}
             onChange={(e) => setContact(e.target.value)}
@@ -180,17 +182,17 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
         </div>
 
         <p className="mt-0.5 mb-0 text-xs text-[#6b7280]">
-          Prefilled from your profile — edit if this order ships elsewhere.
+          {t('checkout.prefillNote')}
         </p>
       </div>
 
       <div className="mb-5 box-border flex items-center justify-between gap-4 rounded-xl border border-[#111827] bg-white px-5 py-4 shadow-[0_2px_8px_rgba(0,0,0,0.04)] max-[645px]:flex-col max-[645px]:items-start max-[645px]:gap-2.5 max-[645px]:px-4 max-[645px]:py-3.5">
         <div className="shrink-0">
-          <span className="text-[15px] font-bold text-[#111827]">Payment Method</span>
+          <span className="text-[15px] font-bold text-[#111827]">{t('checkout.paymentMethod')}</span>
         </div>
 
         <div className="flex flex-1 flex-wrap items-center justify-center gap-2 max-[645px]:justify-start">
-          <span className="text-[14.5px] font-semibold text-[#111827]">{activeMethodObj.label}</span>
+          <span className="text-[14.5px] font-semibold text-[#111827]">{t(`payment.${activeMethodObj.id}Label`)}</span>
         </div>
 
         <div className="shrink-0 max-[645px]:self-end">
@@ -199,14 +201,14 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
             className="w-[60px] cursor-pointer border-none bg-none px-2 py-1 text-[13.5px] font-semibold text-[#2563eb] transition-colors hover:text-[#1d4ed8] hover:underline"
             onClick={() => setIsChangingMethod((prev) => !prev)}
           >
-            {isChangingMethod ? 'Done' : 'Change'}
+            {isChangingMethod ? t('checkout.done') : t('checkout.change')}
           </button>
         </div>
       </div>
 
       {isChangingMethod && (
         <div className="mb-5 rounded-xl border border-[#e5e7eb] bg-[#f9fafb] p-4">
-          <p className="m-0 mb-3 text-[13.5px] font-bold tracking-[0.02em] text-[#374151] uppercase">Select Payment Option:</p>
+          <p className="m-0 mb-3 text-[13.5px] font-bold tracking-[0.02em] text-[#374151] uppercase">{t('checkout.selectPaymentOption')}</p>
           <div className="flex flex-col gap-2.5">
             {PAYMENT_METHODS.map((method) => (
               <label
@@ -228,8 +230,8 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
                   }}
                 />
                 <div>
-                  <div className="text-left text-sm font-semibold text-[#111827]">{method.label}</div>
-                  <div className="mt-0.5 text-left text-[12.5px] text-[#6b7280] max-[645px]:text-left max-[645px]:text-xs">{method.description}</div>
+                  <div className="text-left text-sm font-semibold text-[#111827]">{t(`payment.${method.id}Label`)}</div>
+                  <div className="mt-0.5 text-left text-[12.5px] text-[#6b7280] max-[645px]:text-left max-[645px]:text-xs">{t(`payment.${method.id}Desc`)}</div>
                 </div>
               </label>
             ))}
@@ -242,7 +244,7 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
           <img src={promoIcon} alt="Promo" className="h-[18px] w-[18px] opacity-50" />
           <input
             type="text"
-            placeholder="Add promo code"
+            placeholder={t('checkout.promoCodePlaceholder')}
             value={promoInput}
             onChange={(e) => setPromoInput(e.target.value)}
           />
@@ -250,10 +252,10 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
             type="button"
             className="cursor-pointer rounded-full border-none bg-[#111827] px-3.5 py-1.5 text-[13px] font-semibold text-white transition-colors hover:bg-[#1f2937]"
             loading={validatingPromo}
-            loadingText="Checking..."
+            loadingText={t('checkout.checking')}
             onClick={handleApplyPromo}
           >
-            Apply
+            {t('checkout.applyButton')}
           </SubmitButton>
         </div>
         {promoMessage && (
@@ -264,18 +266,18 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
       <div className="mt-2.5 mb-8 flex justify-end">
         <div className="flex w-full max-w-[360px] flex-col gap-2.5 max-[645px]:max-w-full">
           <div className={summaryRow}>
-            <span className={summaryLabel}>Subtotal</span>
+            <span className={summaryLabel}>{t('checkout.subtotal')}</span>
             <span className={summaryVal}>${formatPrice(safeSubtotal)}</span>
           </div>
 
           <div className={summaryRow}>
-            <span className={summaryLabel}>Shipping</span>
+            <span className={summaryLabel}>{t('checkout.shipping')}</span>
             <span className={summaryVal}>${formatPrice(deliveryFee)}</span>
           </div>
 
           {discount > 0 && (
             <div className={summaryRow}>
-              <span className="font-medium text-[#dc2626]">Discount</span>
+              <span className="font-medium text-[#dc2626]">{t('checkout.discount')}</span>
               <span className="font-semibold text-[#dc2626]">-${formatPrice(discount)}</span>
             </div>
           )}
@@ -283,7 +285,7 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
           <div className="my-2 h-0 w-full border-t-2 border-[#111827]"></div>
 
           <div className="mb-2 flex items-baseline justify-between">
-            <span className="text-base font-semibold text-[#111827]">Total payment</span>
+            <span className="text-base font-semibold text-[#111827]">{t('checkout.totalPayment')}</span>
             <span className="text-xl font-bold text-[#111827] tabular-nums">
               ${formatPrice(totalPayment)}
             </span>
@@ -294,11 +296,11 @@ export default function Payment({ subtotal, itemCount }: PaymentProps) {
               type="button"
               className="w-full cursor-pointer rounded-full border-none bg-[#111827] px-5 py-3 text-[15px] font-bold tracking-[0.3px] text-white shadow-[0_2px_6px_rgba(0,0,0,0.08)] transition-[background-color,transform] enabled:hover:bg-[#1f2937] enabled:active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
               loading={submitting}
-              loadingText="Placing Order..."
+              loadingText={t('checkout.placingOrder')}
               disabled={itemCount === 0}
               onClick={handlePlaceOrder}
             >
-              Place order
+              {t('checkout.placeOrder')}
             </SubmitButton>
           </div>
         </div>

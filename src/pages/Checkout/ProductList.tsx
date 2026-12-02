@@ -1,5 +1,6 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { cartApi, type CartItemResponse } from '@/api/cartApi';
 import { notifyCartChanged } from '@/utils/cartCount';
 import { ConfirmModal, QuantityStepper } from '@/components';
@@ -27,6 +28,7 @@ interface ProductListProps {
 }
 
 export default function ProductList({ editable = true, onDataLoaded }: ProductListProps) {
+  const { t } = useTranslation();
   const [items, setItems] = useState<CheckoutLineItem[]>([]);
   const [loading, setLoading] = useState<boolean>(true);
   const [actionStockId, setActionStockId] = useState<number | null>(null);
@@ -49,14 +51,14 @@ export default function ProductList({ editable = true, onDataLoaded }: ProductLi
       id: item.id,
       stockId: item.stockId,
       productId: item.stock?.productId || item.stockId,
-      title: item.stock?.product?.title || 'Unknown Product',
+      title: item.stock?.product?.title || t('checkout.unknownProduct'),
       image: item.stock?.product?.image,
       size: item.stock?.size,
       color: item.stock?.color,
       unitPrice,
       quantity: item.quantity,
     };
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let cancelled = false;
@@ -145,7 +147,7 @@ export default function ProductList({ editable = true, onDataLoaded }: ProductLi
     return (
       <div className="flex flex-col items-center justify-center rounded-xl border border-[#e5e7eb] bg-white px-5 py-10 text-center">
         <div className="mb-3 h-7 w-7 animate-spin rounded-full border-[3px] border-[#f3f4f6] border-t-[#111827] [animation-duration:0.8s]"></div>
-        <p>Loading checkout products...</p>
+        <p>{t('checkout.loadingProducts')}</p>
       </div>
     );
   }
@@ -153,8 +155,8 @@ export default function ProductList({ editable = true, onDataLoaded }: ProductLi
   if (items.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center rounded-xl border border-[#e5e7eb] bg-white px-5 py-10 text-center">
-        <h3 className="m-0 mb-1.5 text-base font-bold text-[#111827]">No products in checkout</h3>
-        <p className="m-0 mb-4 text-[13px] text-[#6b7280]">Your shopping cart is currently empty. Please add items before checkout.</p>
+        <h3 className="m-0 mb-1.5 text-base font-bold text-[#111827]">{t('checkout.noProducts')}</h3>
+        <p className="m-0 mb-4 text-[13px] text-[#6b7280]">{t('checkout.cartEmpty')}</p>
         <Link to={ROUTES.PRODUCTS} className="inline-flex items-center rounded-lg bg-[#111827] px-5 py-2 text-[13px] font-semibold text-white no-underline transition-colors hover:bg-[#1f2937]">
           Explore Products
         </Link>
@@ -168,10 +170,10 @@ export default function ProductList({ editable = true, onDataLoaded }: ProductLi
         <table className="w-full border-collapse text-left">
           <thead>
             <tr className="border-b-2 border-[#111827] bg-[#f9fafb] [&_th]:px-4 [&_th]:py-3 [&_th]:text-xs [&_th]:font-bold [&_th]:tracking-[0.03em] [&_th]:text-[#374151]">
-              <th className="w-[48%]">Product</th>
-              <th className="w-[17%] text-center">Unit Price</th>
-              <th className="w-[15%] text-center">Amount</th>
-              <th className="w-[20%] text-center">Item Subtotal</th>
+              <th className="w-[48%]">{t('checkout.product')}</th>
+              <th className="w-[17%] text-center">{t('checkout.unitPrice')}</th>
+              <th className="w-[15%] text-center">{t('checkout.amount')}</th>
+              <th className="w-[20%] text-center">{t('checkout.itemSubtotal')}</th>
             </tr>
           </thead>
           <tbody>
@@ -199,13 +201,13 @@ export default function ProductList({ editable = true, onDataLoaded }: ProductLi
                         <div className="flex flex-wrap gap-1.5 text-[11.5px] text-[#6b7280]">
                           {item.size && (
                             <div className="flex gap-0.5">
-                              <span className="text-[#9ca3af]">Size:</span>
+                              <span className="text-[#9ca3af]">{t('checkout.size')}</span>
                               <span className="font-semibold text-[#374151]">{item.size}</span>
                             </div>
                           )}
                           {item.color && (
                             <div className="flex gap-0.5">
-                              <span className="text-[#9ca3af]">Color:</span>
+                              <span className="text-[#9ca3af]">{t('checkout.color')}</span>
                               <span className="font-semibold text-[#374151]">{item.color}</span>
                             </div>
                           )}
@@ -336,14 +338,10 @@ export default function ProductList({ editable = true, onDataLoaded }: ProductLi
       <ConfirmModal
         isOpen={removingStockId !== null}
         isLoading={isRemoving}
-        title="Remove Item"
-        content={
-          <span>
-            Are you sure you want to remove <strong>{removingItem?.title || 'this item'}</strong> from your cart?
-          </span>
-        }
-        confirmText="Remove"
-        cancelText="Cancel"
+        title={t('components.confirmModal.removeCheckoutItem.title')}
+        content={t('components.confirmModal.removeCheckoutItem.content', { title: removingItem?.title || '' })}
+        confirmText={t('components.confirmModal.removeCheckoutItem.confirm')}
+        cancelText={t('components.confirmModal.cancel')}
         variant="danger"
         onClose={() => setRemovingStockId(null)}
         onConfirm={handleConfirmRemove}

@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next';
 import type { User } from '@/types';
 import { Avatar } from '@/components';
 import { type DashboardTab } from './Dashboard';
@@ -15,9 +16,11 @@ const MAIN_ITEMS: { label: string; tab: DashboardTab }[] = [
 ];
 
 export default function Sidebar({ activeTab, onSelectTab, user }: SidebarProps) {
+    const { t } = useTranslation();
     const isAdmin = user.role === 'admin';
+    const navKey: Record<DashboardTab, string> = { product: 'product', order: 'order', promotion: 'promotions', user: 'user' };
 
-    const renderNavButton = (label: string, tab: DashboardTab) => (
+    const renderNavButton = (_label: string, tab: DashboardTab) => (
         <button
             key={tab}
             type="button"
@@ -32,13 +35,13 @@ export default function Sidebar({ activeTab, onSelectTab, user }: SidebarProps) 
                     `
             }`}
         >
-            {label}
+            {t(`dashboard.nav.${navKey[tab]}`)}
         </button>
     );
 
     return (
         <aside className="flex w-60 shrink-0 flex-col gap-5 rounded-xl bg-[#F5EFEB] p-5 shadow-sm">
-            <h2 className="text-sm font-bold tracking-widest text-slate-900">DASHBOARD</h2>
+            <h2 className="text-sm font-bold tracking-widest text-slate-900">{t('dashboard.title')}</h2>
 
             {/* User info card */}
             <div className="flex items-center gap-3 px-4 py-3">

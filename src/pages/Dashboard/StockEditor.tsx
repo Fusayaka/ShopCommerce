@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Skeleton from '@/components/Skeleton';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { productApi, type UpdateStockDto } from '@/api/productApi';
 import type { ProductStock, Size, Color } from '@/types';
@@ -62,19 +63,19 @@ const validateVariant = (v: VariantInput): VariantErrors => {
     const errors: VariantErrors = {};
 
     if (!Number.isFinite(v.stock) || !Number.isInteger(v.stock) || v.stock < 0) {
-        errors.stock = 'Stock must be a whole number ≥ 0';
+        errors.stock = 'dashboard.stock.errStock';
     }
 
     if (!Number.isFinite(v.originalPrice) || v.originalPrice <= 0) {
-        errors.originalPrice = 'Original price must be greater than 0';
+        errors.originalPrice = 'dashboard.stock.errOriginal';
     }
 
     if (v.promotionPrice !== '') {
         const promo = Number(v.promotionPrice);
         if (!Number.isFinite(promo) || promo <= 0) {
-            errors.promotionPrice = 'Promo price must be greater than 0';
+            errors.promotionPrice = 'dashboard.stock.errPromoPositive';
         } else if (Number.isFinite(v.originalPrice) && promo > v.originalPrice) {
-            errors.promotionPrice = 'Promo price cannot exceed original price';
+            errors.promotionPrice = 'dashboard.stock.errPromoExceed';
         }
     }
 
@@ -84,6 +85,7 @@ const validateVariant = (v: VariantInput): VariantErrors => {
 const hasErrors = (e: VariantErrors): boolean => Object.keys(e).length > 0;
 
 export default function StockEditor({ productId, productTitle, onClose, onSaved }: StockEditorProps) {
+    const { t } = useTranslation();
     const [rows, setRows] = useState<Row[]>([]);
     const [loading, setLoading] = useState<boolean>(true);
     const [error, setError] = useState<string | null>(null);
@@ -106,7 +108,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                 setError(null);
             } catch (err) {
                 console.error('Failed to load stock:', err);
-                if (!cancelled) setError('Failed to load stock. Please try again.');
+                if (!cancelled) setError(t('dashboard.loadError'));
             } finally {
                 if (!cancelled) setLoading(false);
             }
@@ -114,7 +116,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
         return () => {
             cancelled = true;
         };
-    }, [productId, reloadToken]);
+    }, [productId, reloadToken, t]);
 
     const setField = (id: number, field: 'stock' | 'originalPrice' | 'promotionPrice', value: number | '') => {
         setRows((prev) => prev.map((r) => (r.id === id ? { ...r, [field]: value } : r)));
@@ -124,7 +126,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
         const errors = validateVariant(row);
         if (hasErrors(errors)) {
             setAttemptedRowIds((prev) => new Set(prev).add(row.id));
-            toast.error(errors.stock ?? errors.originalPrice ?? errors.promotionPrice);
+            toast.error(t(errors.stock ?? errors.originalPrice ?? errors.promotionPrice ?? ''));
             return;
         }
         setAttemptedRowIds((prev) => {
@@ -141,7 +143,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                 promotionPrice: row.promotionPrice === '' ? null : Number(row.promotionPrice),
             };
             await productApi.updateStock(productId, row.id, dto);
-            toast.success(`${row.size} / ${row.color} updated`);
+            toast.success(t('toast.variantUpdated', { size: row.size, color: row.color }));
             onSaved?.();
         } catch (err) {
             console.error('Failed to update variant:', err);
@@ -154,7 +156,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
         const errors = validateVariant(newVariant);
         if (hasErrors(errors)) {
             setAddAttempted(true);
-            toast.error(errors.stock ?? errors.originalPrice ?? errors.promotionPrice);
+            toast.error(t(errors.stock ?? errors.originalPrice ?? errors.promotionPrice ?? ''));
             return;
         }
         setAddAttempted(false);
@@ -167,7 +169,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                 originalPrice: newVariant.originalPrice,
                 promotionPrice: newVariant.promotionPrice === '' ? undefined : Number(newVariant.promotionPrice),
             });
-            toast.success('Variant saved');
+            toast.success(t('toast.variantSaved'));
             setNewVariant(EMPTY_VARIANT);
             setReloadToken((t) => t + 1);
             onSaved?.();
@@ -186,7 +188,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
             await productApi.deleteVariant(productId, row.id);
             setRows((prev) => prev.filter((r) => r.id !== row.id));
             setPendingDelete(null);
-            toast.success(`${row.size} / ${row.color} removed`);
+            toast.success(t('toast.variantRemoved', { size: row.size, color: row.color }));
             onSaved?.();
         } catch (err) {
             console.error('Failed to delete variant:', err);
@@ -206,14 +208,14 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
             >
                 <div className="flex items-center justify-between border-b border-slate-200 px-6 py-4">
                     <div>
-                        <h2 className="text-lg font-bold text-slate-900">Stock & pricing</h2>
+                        <h2 className="text-lg font-bold text-slate-900">{t('dashboard.stock.title')}</h2>
                         <p className="truncate text-sm text-slate-500">{productTitle}</p>
                     </div>
                     <button
                         type="button"
                         onClick={onClose}
                         className="cursor-pointer rounded-md border-none bg-transparent px-2 text-xl text-slate-400 hover:text-slate-700"
-                        aria-label="Close"
+                        aria-label={t('dashboard.actions.close')}
                     >
                         ✕
                     </button>
@@ -238,11 +240,11 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                             </colgroup>
                             <thead>
                                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                                    <th className="py-2 font-semibold pl-1 pr-3">Size</th>
-                                    <th className="py-2 font-semibold pl-1 pr-3">Color</th>
-                                    <th className="py-2 font-semibold pl-3">Stock</th>
-                                    <th className="py-2 font-semibold pl-3">Original Price</th>
-                                    <th className="py-2 font-semibold pl-3">Promo Price</th>
+                                    <th className="py-2 font-semibold pl-1 pr-3">{t('dashboard.stock.colSize')}</th>
+                                    <th className="py-2 font-semibold pl-1 pr-3">{t('dashboard.stock.colColor')}</th>
+                                    <th className="py-2 font-semibold pl-3">{t('dashboard.stock.colStock')}</th>
+                                    <th className="py-2 font-semibold pl-3">{t('dashboard.stock.colOriginalPrice')}</th>
+                                    <th className="py-2 font-semibold pl-3">{t('dashboard.stock.colPromoPrice')}</th>
                                     <th className="py-2"></th>
                                 </tr>
                             </thead>
@@ -317,7 +319,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                                                         type="button"
                                                         onClick={() => saveRow(row)}
                                                         loading={savingId === row.id}
-                                                        loadingText="Saving…"
+                                                        loadingText={t('dashboard.actions.saving')}
                                                         disabled={deletingId === row.id}
                                                         className="cursor-pointer rounded-md border-none bg-slate-900 px-3 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                                                     >
@@ -343,7 +345,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                 </div>
 
                 <div className="flex flex-col border-t border-slate-200 bg-slate-50 px-6 py-4 gap-2 mb-2">
-                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">Add variant</p>
+                    <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-slate-500">{t('dashboard.stock.addVariant')}</p>
 
                     <div className="grid w-full grid-cols-[80px_90px_120px_140px_140px_1fr] items-center">
                         <div className="pl-1 pr-3">
@@ -375,7 +377,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                                 type="number"
                                 min={0}
                                 step="1"
-                                placeholder="Stock"
+                                placeholder={t('dashboard.stock.stockPlaceholder')}
                                 value={newVariant.stock}
                                 aria-invalid={Boolean(newVariantErrors.stock)}
                                 onChange={(e) => setNewVariant({ ...newVariant, stock: Number(e.target.value) })}
@@ -390,7 +392,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                                 type="number"
                                 min={0}
                                 step="0.01"
-                                placeholder="Original"
+                                placeholder={t('dashboard.stock.originalPlaceholder')}
                                 value={newVariant.originalPrice}
                                 aria-invalid={Boolean(newVariantErrors.originalPrice)}
                                 onChange={(e) => setNewVariant({ ...newVariant, originalPrice: Number(e.target.value) })}
@@ -405,7 +407,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                                 type="number"
                                 min={0}
                                 step="0.01"
-                                placeholder="Promo Price"
+                                placeholder={t('dashboard.stock.promoPricePlaceholder')}
                                 value={newVariant.promotionPrice}
                                 aria-invalid={Boolean(newVariantErrors.promotionPrice)}
                                 onChange={(e) =>
@@ -425,7 +427,7 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                                 type="button"
                                 onClick={addVariant}
                                 loading={adding}
-                                loadingText="Adding…"
+                                loadingText={t('dashboard.actions.adding')}
                                 className="cursor-pointer rounded-md border-none bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 Add
@@ -452,10 +454,10 @@ export default function StockEditor({ productId, productTitle, onClose, onSaved 
                 isOpen
                 onClose={() => setPendingDelete(null)}
                 onConfirm={confirmDelete}
-                title ={"Delete Variant?"}
-                content = {`This will permanently remove ${pendingDelete.size} / ${pendingDelete.color} from this product. This action cannot be undone.`}
-                confirmText = "Confirm"
-                cancelText = "Cancel"
+                title ={t('components.confirmModal.deleteVariant.title')}
+                content = {t('components.confirmModal.deleteVariant.content', { size: pendingDelete.size, color: pendingDelete.color })}
+                confirmText = {t('components.confirmModal.deleteVariant.confirm')}
+                cancelText = {t('components.confirmModal.cancel')}
                 isLoading = {false}
                 variant = 'danger'
             />

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import Skeleton from '@/components/Skeleton';
+import { useTranslation } from 'react-i18next';
 import { orderApi } from '@/api/orderApi';
 import type { Order, OrderStatus } from '@/types';
 import { Pagination, StatusBadge, DropDownSelector, Avatar } from '@/components';
@@ -20,6 +21,7 @@ const SORT_COLUMN: Record<SortKey, 'createdAt' | 'status'> = {
 };
 
 export default function OrderList() {
+    const { t } = useTranslation();
     const [searchParams, setSearchParams] = useSearchParams();
 
     const page = Math.max(1, Number(searchParams.get('page')) || 1);
@@ -132,26 +134,26 @@ export default function OrderList() {
         <section className="flex flex-1 flex-col gap-5">
             <header className="flex flex-wrap items-center justify-between gap-3">
                 <div>
-                    <h1 className="text-2xl font-bold text-slate-900 pl-4">Orders</h1>
+                    <h1 className="text-2xl font-bold text-slate-900 pl-4">{t('dashboard.orders.title')}</h1>
                     <p className="text-sm text-slate-500 text-left pl-5">
-                        {loading ? 'Loading…' : `${total} order${total === 1 ? '' : 's'}`}
+                        {loading ? t('common.loading') : t('dashboard.orders.count', { count: total })}
                     </p>
                 </div>
                 <div className="flex items-center gap-2">
                     <input
                         type="text"
                         value={search}
+                        placeholder={t('dashboard.orders.searchPlaceholder')}
                         onChange={(e) => changeSearch(e.target.value)}
-                        placeholder="Search by order ID or customer name"
                         className="w-70 h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-slate-900"
                     />
                     <DropDownSelector<OrderStatus | 'all'>
-                        label="Status"
+                        label={t('orders.status')}
                         value={statusFilter}
                         onChange={changeFilter}
                         options={[
-                            { value: 'all', label: 'All' },
-                            ...ALL_STATUSES.map((s) => ({ value: s, label: s })),
+                            { value: 'all', label: t('status.all') },
+                            ...ALL_STATUSES.map((s) => ({ value: s, label: t(`status.${s}`) })),
                         ]}
                         className="capitalize"
                     />
@@ -166,37 +168,37 @@ export default function OrderList() {
                         <Skeleton count={10} className="h-12" />
                     </div>
                 ) : orders.length === 0 ? (
-                    <div className="p-8 text-center text-sm text-slate-400">No orders found.</div>
+                    <div className="p-8 text-center text-sm text-slate-400">{t('dashboard.orders.noOrdersFound')}</div>
                 ) : (
                     <>
                     <div className="overflow-x-auto">
                         <table className="w-full min-w-[900px] text-center text-sm">
                             <thead>
                                 <tr className="border-b border-slate-200 text-xs uppercase tracking-wide text-slate-500">
-                                    <th className="px-4 py-3 font-semibold">ID</th>
-                                    <th className="px-4 py-3 font-semibold">Customer</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.orders.colId')}</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.orders.colCustomer')}</th>
                                     <th className="px-4 py-3 font-semibold">
                                         <button
                                             type="button"
                                             onClick={() => toggleSort('date')}
                                             className="inline-flex cursor-pointer items-center justify-center gap-1 border-none bg-transparent p-0 align-middle text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-900"
                                         >
-                                            Date
+                                            {t('dashboard.orders.colDate')}
                                         </button>
                                     </th>
-                                    <th className="px-4 py-3 font-semibold">Address</th>
-                                    <th className="px-4 py-3 font-semibold">Contact</th>
-                                    <th className="px-4 py-3 font-semibold">Total ($)</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.orders.colAddress')}</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.orders.colContact')}</th>
+                                    <th className="px-4 py-3 font-semibold">{t('dashboard.orders.colTotal')}</th>
                                     <th className="px-4 py-3 font-semibold">
                                         <button
                                             type="button"
                                             onClick={() => toggleSort('status')}
                                             className="inline-flex cursor-pointer items-center justify-center gap-1 border-none bg-transparent p-0 align-middle text-xs font-semibold uppercase tracking-wide text-slate-500 hover:text-slate-900"
                                         >
-                                            Status
+                                            {t('orders.status')}
                                         </button>
                                     </th>
-                                    <th className="w-28 px-4 py-3 font-semibold text-right">Actions</th>
+                                    <th className="w-28 px-4 py-3 font-semibold text-right">{t('dashboard.orders.colActions')}</th>
                                 </tr>
                             </thead>
                             <tbody>

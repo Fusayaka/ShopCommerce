@@ -1,4 +1,5 @@
 import React from 'react';
+import { useTranslation } from 'react-i18next';
 import SubmitButton from './SubmitButton';
 
 export interface ConfirmModalProps {
@@ -17,13 +18,14 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
   isOpen,
   onClose,
   onConfirm,
-  title = "Confirm Action",
-  content = "Are you sure you want to proceed?",
-  confirmText = "Confirm",
-  cancelText = "Cancel",
+  title,
+  content,
+  confirmText,
+  cancelText,
   isLoading = false,
   variant = 'danger',
 }) => {
+  const { t } = useTranslation();
   if (!isOpen) return null;
 
   const btnBase =
@@ -42,8 +44,8 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         className="w-full max-w-[400px] rounded-xl border border-gray-200 bg-white p-6 shadow-[0_10px_25px_-5px_rgba(0,0,0,0.08)]"
         onClick={e => e.stopPropagation()}
       >
-        <h3 className="mb-2 text-lg font-semibold text-gray-900">{title}</h3>
-        <div className="text-sm leading-normal text-gray-500">{content}</div>
+        <h3 className="mb-2 text-lg font-semibold text-gray-900">{title ?? t('components.confirmModal.defaultTitle')}</h3>
+        <div className="text-sm leading-normal text-gray-500">{content ?? t('components.confirmModal.defaultContent')}</div>
 
         <div className="mt-5 flex justify-end gap-2.5">
           <button
@@ -52,16 +54,16 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
             onClick={onClose}
             className={`${btnBase} border border-gray-300 bg-white text-gray-700 enabled:hover:shadow-[0_0_10px_rgba(0,0,0,0.12)]`}
           >
-            {cancelText}
+            {cancelText ?? t('components.confirmModal.cancel')}
           </button>
           <SubmitButton
             type="button"
             loading={isLoading}
-            loadingText="Processing..."
+            loadingText={t('components.modal.processing')}
             onClick={onConfirm}
             className={`${btnBase} ${confirmClass}`}
           >
-            {confirmText}
+            {confirmText ?? t('components.confirmModal.confirm')}
           </SubmitButton>
         </div>
       </div>

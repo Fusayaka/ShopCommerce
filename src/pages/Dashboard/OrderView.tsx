@@ -1,5 +1,6 @@
 import type { Order, OrderStatus, RedeliveryOrder } from '@/types';
 import React, { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { orderApi } from '@/api/orderApi';
 import { RedeliveryForm, type RedeliveryFormData } from './Form';
@@ -20,7 +21,14 @@ function getTotalItems(order: Order) {
 
 type Tab = 'items' | 'redeliver';
 
+const PAYMENT_LABEL_KEYS: Record<string, string> = {
+    delivery: 'payment.deliveryLabel',
+    bank: 'payment.bankLabel',
+    card: 'payment.cardLabel',
+};
+
 export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClose, onChanged }) => {
+    const { t } = useTranslation();
     const [tab, setTab] = useState<Tab>('items');
 
     const [targetStatus, setTargetStatus] = useState<OrderStatus | null>(null);
@@ -81,7 +89,11 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
     const status = order.status;
     const address = order.address ?? order.user?.address ?? '—';
     const contact = order.contact ?? order.user?.contact ?? '—';
-    const paymentLabel = order.paymentMethod ? PAYMENT_LABELS[order.paymentMethod] : '—';
+    const paymentLabel = order.paymentMethod
+        ? (PAYMENT_LABEL_KEYS[order.paymentMethod]
+            ? t(PAYMENT_LABEL_KEYS[order.paymentMethod])
+            : PAYMENT_LABELS[order.paymentMethod])
+        : '—';
 
     const knownReds = redeliveries ?? order.redeliveries ?? [];
     const hasActiveRedelivery = knownReds.some((r) => r.status !== 'cancelled');
@@ -95,7 +107,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
         setUpdatingStatus(true);
         try {
             await orderApi.updateOrder(order.id, { status: next });
-            toast.success(`Order #${order.id} → ${next}`);
+            toast.success(t('toast.orderStatusChanged', { id: order.id, status: t(`status.${next}`) }));
             setTargetStatus(null);
             onChanged?.();
         } catch (err) {
@@ -114,7 +126,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                 address: data.address || undefined,
                 contact: data.contact || undefined,
             });
-            toast.success(`Redelivery created for order #${order.id}`);
+            toast.success(t('toast.redeliveryCreated', { id: order.id }));
             setCreating(false);
             try {
                 const res = await orderApi.getOrderRedeliveries(order.id);
@@ -134,7 +146,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
         setUpdatingRedeliveryId(r.id);
         try {
             await orderApi.updateRedelivery(r.id, { status: next });
-            toast.success(`Redelivery status #${r.id} to ${next}`);
+            toast.success(t('toast.redeliveryStatusChanged', { id: r.id, status: t(`status.${next}`) }));
             setRedeliveries((prev) =>
                 prev ? prev.map((x) => (x.id === r.id ? { ...x, status: next } : x)) : prev,
             );
@@ -168,7 +180,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                 note: note || undefined,
                 reason: reason || undefined,
             });
-            toast.success(`Saved redelivery #${r.id}`);
+            toast.success(t('toast.redeliverySaved', { id: r.id }));
             setRedeliveries((prev) =>
                 prev ? prev.map((x) => (x.id === r.id ? { ...x, note, reason } : x)) : prev,
             );
@@ -197,7 +209,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                 >
                     <div className="flex items-center justify-between border-b border-slate-200 bg-slate-50/70 px-6 py-4">
                         <div className="flex flex-wrap items-center gap-3">
-                            <h2 className="text-base font-bold text-slate-900">Order #{order.id}</h2>
+                            <h2 className="text-base font-bold text-slate-900">{t('orders.order')} #{order.id}</h2>
                             <StatusBadge status={status} />
                             {order.createdAt && (
                                 <span className="text-xs text-slate-500">{formatDate(order.createdAt)}</span>
@@ -208,7 +220,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                             <button
                                 type="button"
                                 onClick={onClose}
-                                aria-label="Close modal"
+                                aria-label={t('dashboard.actions.closeModal')}
                                 className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-lg border border-transparent bg-transparent text-slate-500 transition hover:border-slate-200 hover:bg-white hover:text-slate-900"
                             >
                                 <svg className="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -220,13 +232,13 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
 
                     <div className="flex items-center gap-1 border-b border-slate-200 px-4">
                         <button type="button" className={tabBtn('items')} onClick={() => setTab('items')}>
-                            Items
+                            {t('dashboard.orderView.tabItems')}
                             {tab === 'items' && (
                                 <span className="absolute inset-x-3 -bottom-px h-0.5 rounded-full bg-slate-900" />
                             )}
                         </button>
                         <button type="button" className={tabBtn('redeliver')} onClick={() => setTab('redeliver')}>
-                            Redeliver
+                            {t('dashboard.orderView.tabRedeliver')}
                             {knownReds.length > 0 && (
                                 <span className="ml-1.5 inline-flex items-center rounded-full bg-slate-200 px-1.5 text-[10px] font-bold text-slate-600">
                                     {knownReds.length}
@@ -247,7 +259,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                             <svg className="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                                 <path strokeLinecap="round" strokeLinejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
                                             </svg>
-                                            Order Items ({getTotalItems(order)})
+                                            {t('dashboard.orderView.orderItems', { count: getTotalItems(order) })}
                                         </h3>
                                         {canUpdateStatus && (
                                             <div className="flex shrink-0 items-center gap-2">
@@ -257,18 +269,18 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                     value={selectedStatus}
                                                     onChange={(v) => setTargetStatus(v as OrderStatus)}
                                                     disabled={updatingStatus}
-                                                    aria-label="Order status"
-                                                    options={statusOptions.map((s) => ({ value: s, label: s }))}
+                                                    aria-label={t('dashboard.actions.orderStatus')}
+                                                    options={statusOptions.map((s) => ({ value: s, label: t(`status.${s}`) }))}
                                                 />
                                                 <SubmitButton
                                                     type="button"
                                                     onClick={() => selectedStatus && applyStatus(selectedStatus)}
                                                     loading={updatingStatus}
-                                                    loadingText="Updating…"
+                                                    loadingText={t('dashboard.actions.updating')}
                                                     disabled={!selectedStatus}
                                                     className="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-transparent bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                                                 >
-                                                    Update status
+                                                    {t('dashboard.actions.updateStatus')}
                                                 </SubmitButton>
                                             </div>
                                         )}
@@ -278,12 +290,12 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                         <table className="w-full border-collapse text-left text-sm">
                                             <thead>
                                                 <tr className="border-b border-slate-200 bg-slate-50 text-xs font-semibold uppercase tracking-wide text-slate-500">
-                                                    <th className="px-4 py-3">Product</th>
-                                                    <th className="px-3 py-3 text-center">Size</th>
-                                                    <th className="px-3 py-3 text-center">Color</th>
-                                                    <th className="px-3 py-3 text-center">Units</th>
-                                                    <th className="px-4 py-3 text-right">Price ($)</th>
-                                                    <th className="px-4 py-3 text-right">Total ($)</th>
+                                                    <th className="px-4 py-3">{t('dashboard.orderView.colProduct')}</th>
+                                                    <th className="px-3 py-3 text-center">{t('dashboard.orderView.colSize')}</th>
+                                                    <th className="px-3 py-3 text-center">{t('dashboard.orderView.colColor')}</th>
+                                                    <th className="px-3 py-3 text-center">{t('dashboard.orderView.colUnits')}</th>
+                                                    <th className="px-4 py-3 text-right">{t('dashboard.orderView.colPrice')}</th>
+                                                    <th className="px-4 py-3 text-right">{t('dashboard.orderView.colTotal')}</th>
                                                 </tr>
                                             </thead>
                                             <tbody className="divide-y divide-slate-200">
@@ -300,7 +312,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                                         />
                                                                     ) : (
                                                                         <div className="flex h-full w-full items-center justify-center text-xs text-slate-400">
-                                                                            No img
+                                                                            {t('orders.noImage')}
                                                                         </div>
                                                                     )}
                                                                 </div>
@@ -354,7 +366,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                     <rect x="2" y="5" width="20" height="14" rx="2" />
                                                     <line x1="2" y1="10" x2="22" y2="10" />
                                                 </svg>
-                                                Payment
+                                                {t('dashboard.orderView.payment')}
                                             </h4>
                                             <div className="rounded-lg border border-slate-200 bg-white px-2.5 py-2 text-sm">
                                                 <span className="font-medium text-slate-800">{paymentLabel}</span>
@@ -367,7 +379,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                     <path strokeLinecap="round" strokeLinejoin="round" d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2" />
                                                     <circle cx="12" cy="7" r="4" />
                                                 </svg>
-                                                Contact
+                                                {t('dashboard.orderView.contact')}
                                             </h4>
                                             <div className="space-y-3 rounded-lg border border-slate-200 bg-white p-3.5 text-sm">
                                                 {order.user?.name && (
@@ -377,7 +389,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                             <circle cx="12" cy="7" r="4" />
                                                         </svg>
                                                         <div>
-                                                            <p className="pl-2 text-left text-xs text-slate-400">Customer</p>
+                                                            <p className="pl-2 text-left text-xs text-slate-400">{t('dashboard.orderView.customer')}</p>
                                                             <p className="pl-2 text-left font-medium text-slate-800">{order.user.name}</p>
                                                         </div>
                                                     </div>
@@ -389,7 +401,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                         <circle cx="12" cy="10" r="3" />
                                                     </svg>
                                                     <div>
-                                                        <p className="pl-2 text-left text-xs text-slate-400">Address</p>
+                                                        <p className="pl-2 text-left text-xs text-slate-400">{t('dashboard.orderView.address')}</p>
                                                         <p className="pl-2 text-left leading-relaxed text-slate-700">{address}</p>
                                                     </div>
                                                 </div>
@@ -399,7 +411,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                         <path strokeLinecap="round" strokeLinejoin="round" d="M22 16.92v3a2 2 0 01-2.18 2 19.79 19.79 0 01-8.63-3.07 19.5 19.5 0 01-6-6 19.79 19.79 0 01-3.07-8.67A2 2 0 014.11 2h3a2 2 0 012 1.72 12.84 12.84 0 00.7 2.81 2 2 0 01-.45 2.11L8.09 9.91a16 16 0 006 6l1.27-1.27a2 2 0 012.11-.45 12.84 12.84 0 002.81.7A2 2 0 0122 16.92z" />
                                                     </svg>
                                                     <div>
-                                                        <p className="pl-2 text-left text-xs text-slate-400">Contact</p>
+                                                        <p className="pl-2 text-left text-xs text-slate-400">{t('dashboard.orderView.contact')}</p>
                                                         <p className="pl-2 text-left font-medium text-slate-800">{contact}</p>
                                                     </div>
                                                 </div>
@@ -410,25 +422,25 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                     <div className="mt-4 border-t border-slate-200 pt-4">
                                         <div className="space-y-2 text-sm">
                                             <div className="flex items-center justify-between text-slate-600">
-                                                <span>Subtotal</span>
+                                                <span>{t('dashboard.orderView.subtotal')}</span>
                                                 <span className="font-medium text-slate-800">${formatPrice(order.subtotal)}</span>
                                             </div>
                                             {order.discount > 0 && (
                                                 <div className="flex items-center justify-between text-slate-600">
-                                                    <span>Discount</span>
+                                                    <span>{t('dashboard.orderView.discount')}</span>
                                                     <span className="font-medium text-red-600">
                                                         -${formatPrice(order.discount)}
                                                     </span>
                                                 </div>
                                             )}
                                             <div className="flex items-center justify-between text-slate-600">
-                                                <span>Shipping</span>
+                                                <span>{t('dashboard.orderView.shipping')}</span>
                                                 <span className="font-medium text-slate-800">
-                                                    {order.deliveryFee === 0 ? 'Free' : '$' + formatPrice(order.deliveryFee)}
+                                                    {order.deliveryFee === 0 ? t('dashboard.orderView.free') : '$' + formatPrice(order.deliveryFee)}
                                                 </span>
                                             </div>
                                             <div className="flex items-center justify-between border-t border-slate-200 pt-2.5 text-base font-bold text-slate-900">
-                                                <span>Total</span>
+                                                <span>{t('dashboard.orderView.total')}</span>
                                                 <span>${formatPrice(order.total)}</span>
                                             </div>
                                         </div>
@@ -442,7 +454,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                         <svg className="h-4 w-4 text-slate-500" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                                             <path strokeLinecap="round" strokeLinejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
                                         </svg>
-                                        Redeliveries{redeliveries ? ` (${redeliveries.length})` : ''}
+                                        {t('dashboard.orderView.redeliveriesTitle')}{redeliveries ? ` (${redeliveries.length})` : ''}
                                     </h3>
                                     {canRedeliver && (
                                         <button
@@ -450,26 +462,28 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                             onClick={() => setCreating(true)}
                                             className="inline-flex cursor-pointer items-center gap-1 whitespace-nowrap rounded-md border border-transparent bg-slate-900 px-3 py-1.5 text-xs font-semibold text-white hover:bg-slate-800"
                                         >
-                                            + New redelivery
+                                            {t('dashboard.orderView.newRedelivery')}
                                         </button>
                                     )}
                                 </div>
 
                                 {status !== 'cancelled' && (
                                     <p className="rounded-lg border border-dashed border-slate-200 bg-slate-50 px-4 py-6 text-center text-sm text-slate-400">
-                                        A redelivery can only be created once the order is cancelled.
+                                        {t('dashboard.orderView.redeliveryOnlyCancelled')}
                                     </p>
                                 )}
 
                                 {loadingReds ? (
-                                    <p className="py-8 text-center text-sm text-slate-400">Loading redeliveries…</p>
+                                    <p className="py-8 text-center text-sm text-slate-400">
+                                        {t('dashboard.orderView.loadingRedeliveries')}
+                                    </p>
                                 ) : redsError ? (
                                     <p className="py-8 text-center text-sm text-red-600">
-                                        Failed to load redeliveries. Please try again.
+                                        {t('dashboard.orderView.failedRedeliveries')}
                                     </p>
                                 ) : !redeliveries || redeliveries.length === 0 ? (
                                     <p className="py-8 text-center text-sm text-slate-400">
-                                        No redeliveries for this order yet.
+                                        {t('dashboard.orderView.noRedeliveries')}
                                     </p>
                                 ) : (
                                     <ul className="flex flex-col gap-3 py-0 p-0 m-0">
@@ -491,27 +505,29 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                 <dl className="mt-3 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-3">
                                                     <div>
                                                         <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                                                            Reason
+                                                            {t('dashboard.form.reason')}
                                                         </dt>
                                                         <dd className="text-slate-700 ml-0">{r.reason || '—'}</dd>
                                                     </div>
                                                     <div>
                                                         <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                                                            Address
+                                                            {t('dashboard.orderView.address')}
                                                         </dt>
                                                         <dd className="text-slate-700 ml-0">{r.address || '—'}</dd>
                                                     </div>
                                                     <div>
                                                         <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                                                            Contact
+                                                            {t('dashboard.orderView.contact')}
                                                         </dt>
                                                         <dd className="text-slate-700 ml-0">{r.contact || '—'}</dd>
                                                     </div>
                                                     <div className="sm:col-span-2">
                                                         <dt className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                                                            Note
+                                                            {t('dashboard.form.noteLabel')}
                                                         </dt>
-                                                        <dd className="text-slate-700 ml-0">{r.note || 'Empty'}</dd>
+                                                        <dd className="text-slate-700 ml-0">
+                                                            {r.note || t('dashboard.orderView.emptyNote')}
+                                                        </dd>
                                                     </div>
                                                 </dl>
 
@@ -535,17 +551,17 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                                         }))
                                                                     }
                                                                     disabled={busy}
-                                                                    aria-label="Redelivery status"
-                                                                    options={opts.map((s) => ({ value: s, label: s }))}
+                                                                    aria-label={t('dashboard.actions.redeliveryStatus')}
+                                                                    options={opts.map((s) => ({ value: s, label: t(`status.${s}`) }))}
                                                                 />
                                                                 <SubmitButton
                                                                     type="button"
                                                                     onClick={() => applyRedeliveryStatus(r, sel)}
                                                                     loading={busy}
-                                                                    loadingText="Updating…"
+                                                                    loadingText={t('dashboard.actions.updating')}
                                                                     className="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-transparent bg-slate-900 px-2.5 py-1 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                                                                 >
-                                                                    Update status
+                                                                    {t('dashboard.actions.updateStatus')}
                                                                 </SubmitButton>
                                                             </>
                                                         );
@@ -555,7 +571,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                                         onClick={() => openNote(r)}
                                                         className="inline-flex cursor-pointer items-center justify-center whitespace-nowrap rounded-md border border-slate-300 bg-white px-2.5 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                                                     >
-                                                        {r.note ? 'Edit note' : 'Note'}
+                                                        {r.note ? t('dashboard.orderView.editNote') : t('dashboard.orderView.note')}
                                                     </button>
                                                 </div>
                                             </li>
@@ -568,7 +584,6 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                 </div>
             </div>
 
-
             {noteRedelivery && (
                 <div
                     className="fixed inset-0 z-[60] flex items-center justify-center bg-black/40 p-4"
@@ -578,10 +593,12 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                         className="w-full max-w-md rounded-xl bg-white p-6 shadow-xl"
                         onClick={(e) => e.stopPropagation()}
                     >
-                        <h3 className="text-base font-bold text-slate-900">Redelivery #{noteRedelivery.id}</h3>
+                        <h3 className="text-base font-bold text-slate-900">
+                            {t('dashboard.orderView.redeliveryTitle', { id: noteRedelivery.id })}
+                        </h3>
 
                         <label className="mt-4 block pl-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            Reason
+                            {t('dashboard.form.reason')}
                         </label>
                         <input
                             type="text"
@@ -589,13 +606,13 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                             onChange={(e) => setReasonDraft(e.target.value)}
                             disabled={savingNote}
                             maxLength={FIELD_LIMITS.redeliveryReason}
-                            placeholder="Reason for this redelivery…"
+                            placeholder={t('dashboard.orderView.reasonPlaceholder')}
                             className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-slate-900 disabled:opacity-50"
                         />
                         <div className="mt-1 text-right text-xs text-slate-400">{reasonDraft.length}/100</div>
 
                         <label className="mt-3 block pl-3 text-left text-xs font-semibold uppercase tracking-wide text-slate-500">
-                            Note
+                            {t('dashboard.form.noteLabel')}
                         </label>
                         <textarea
                             value={noteDraft}
@@ -603,7 +620,7 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                             disabled={savingNote}
                             rows={4}
                             maxLength={FIELD_LIMITS.redeliveryNote}
-                            placeholder="Add a note for this redelivery…"
+                            placeholder={t('dashboard.orderView.notePlaceholder')}
                             className="mt-1.5 w-full resize-none rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-800 outline-none focus:border-slate-900 disabled:opacity-50"
                         />
                         <div className="mt-1 text-right text-xs text-slate-400">{noteDraft.length}/255</div>
@@ -615,16 +632,16 @@ export const OrderDetailModal: React.FC<OrderDetailModalProps> = ({ order, onClo
                                 disabled={savingNote}
                                 className="cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                Cancel
+                                {t('dashboard.actions.cancel')}
                             </button>
                             <SubmitButton
                                 type="button"
                                 onClick={saveNote}
                                 loading={savingNote}
-                                loadingText="Saving…"
+                                loadingText={t('dashboard.actions.saving')}
                                 className="cursor-pointer rounded-md border border-transparent bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                             >
-                                Save note
+                                {t('dashboard.orderView.saveNote')}
                             </SubmitButton>
                         </div>
                     </div>

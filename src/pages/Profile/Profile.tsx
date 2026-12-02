@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import avatarPlaceholder from '@/assets/avatar-placeholder.svg';
 import cameraIcon from '@/assets/camera.svg';
@@ -9,6 +10,7 @@ import { ImageUploader, FormField, SubmitButton } from '@/components';
 type Tab = 'profile' | 'password';
 
 export default function Profile() {
+    const { t } = useTranslation();
     const { user: currentUser } = useAuth();
 
     const [activeTab, setActiveTab] = useState<Tab>('profile');
@@ -81,7 +83,7 @@ export default function Profile() {
             }
 
             setSelectedFile(null);
-            toast.success('Profile updated successfully!');
+            toast.success(t('toast.profileUpdated'));
         } catch {
             // Toast catch error
         } finally {
@@ -92,17 +94,17 @@ export default function Profile() {
     const handleChangePassword = async (e: React.SyntheticEvent) => {
         e.preventDefault();
         if (newPassword !== confirmPassword) {
-            toast.error('New password and confirmation do not match.');
+            toast.error(t('toast.passwordMismatch'));
             return;
         }
         if (newPassword.length < 6) {
-            toast.error('New password must be at least 6 characters long.');
+            toast.error(t('toast.passwordTooShort'));
             return;
         }
         setSavingPassword(true);
         try {
             await userApi.changePassword({ currentPassword, newPassword });
-            toast.success('Password changed successfully!');
+            toast.success(t('toast.passwordChanged'));
             setCurrentPassword('');
             setNewPassword('');
             setConfirmPassword('');
@@ -124,10 +126,10 @@ export default function Profile() {
         <section className="mx-auto max-w-[1200px] px-[5%] py-8 max-md:px-[30px]">
             <div className="mb-5 flex gap-2 border-b border-[#e5e7eb]">
                 <button type="button" className={tabCls(activeTab === 'profile')} onClick={() => setActiveTab('profile')}>
-                    Profile
+                    {t('profile.tabProfile')}
                 </button>
                 <button type="button" className={tabCls(activeTab === 'password')} onClick={() => setActiveTab('password')}>
-                    Change Password
+                    {t('profile.changePassword')}
                 </button>
             </div>
 
@@ -149,7 +151,7 @@ export default function Profile() {
 
                     <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:w-full">
                         <FormField
-                            label="Name"
+                            label={t('profile.name')}
                             type="text"
                             value={name}
                             onChange={(ev) => setName(ev.target.value)}
@@ -157,7 +159,7 @@ export default function Profile() {
                         />
 
                         <FormField
-                            label="Email"
+                            label={t('profile.email')}
                             type="email"
                             value={email}
                             onChange={(ev) => setEmail(ev.target.value)}
@@ -165,15 +167,15 @@ export default function Profile() {
                         />
 
                         <FormField
-                            label="Contact"
+                            label={t('profile.contact')}
                             type="tel"
                             value={contact}
                             onChange={(ev) => setContact(ev.target.value)}
-                            placeholder="123-456-7890"
+                            placeholder={t('profile.contactPlaceholder')}
                         />
 
                         <FormField
-                            label="Address"
+                            label={t('profile.address')}
                             type="text"
                             value={address}
                             onChange={(ev) => setAddress(ev.target.value)}
@@ -181,16 +183,16 @@ export default function Profile() {
 
                         <FormField
                             as="textarea"
-                            label="Description"
+                            label={t('profile.description')}
                             rows={4}
-                            placeholder="Tell us a little about yourself"
+                            placeholder={t('profile.aboutPlaceholder')}
                             value={description}
                             onChange={(ev) => setDescription(ev.target.value)}
                             inputClassName="min-h-[96px] leading-normal"
                         />
 
-                        <SubmitButton loading={savingProfile} loadingText="Saving…" className={SAVE}>
-                            Save
+                        <SubmitButton loading={savingProfile} loadingText={t('profile.saving')} className={SAVE}>
+                            {t('profile.save')}
                         </SubmitButton>
                     </div>
                 </form>
@@ -198,7 +200,7 @@ export default function Profile() {
                 <form className="flex gap-7 rounded-xl border border-[#e5e7eb] bg-white p-7 shadow-[0_6px_20px_rgba(0,0,0,0.05)] max-sm:flex-col max-sm:items-center" onSubmit={handleChangePassword}>
                     <div className="flex min-w-0 flex-1 flex-col gap-3 max-sm:w-full">
                         <FormField
-                            label="Current Password"
+                            label={t('profile.currentPassword')}
                             type="password"
                             value={currentPassword}
                             onChange={(ev) => setCurrentPassword(ev.target.value)}
@@ -207,7 +209,7 @@ export default function Profile() {
                         />
 
                         <FormField
-                            label="New Password"
+                            label={t('profile.newPassword')}
                             type="password"
                             value={newPassword}
                             onChange={(ev) => setNewPassword(ev.target.value)}
@@ -216,7 +218,7 @@ export default function Profile() {
                         />
 
                         <FormField
-                            label="Confirm New Password"
+                            label={t('profile.confirmNewPassword')}
                             type="password"
                             value={confirmPassword}
                             onChange={(ev) => setConfirmPassword(ev.target.value)}
@@ -224,8 +226,8 @@ export default function Profile() {
                             required
                         />
 
-                        <SubmitButton loading={savingPassword} loadingText="Saving…" className={SAVE}>
-                            Change Password
+                        <SubmitButton loading={savingPassword} loadingText={t('profile.saving')} className={SAVE}>
+                            {t('profile.changePassword')}
                         </SubmitButton>
                     </div>
                 </form>

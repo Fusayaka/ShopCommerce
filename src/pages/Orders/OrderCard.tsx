@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import type { Order } from '@/types';
 import { cartApi } from '@/api/cartApi';
@@ -16,6 +17,7 @@ interface OrderCardProps {
 }
 
 export default function OrderCard({ order, kind = 'order', orderId, reason, onViewParentOrder }: OrderCardProps) {
+    const { t } = useTranslation();
     const navigate = useNavigate();
     const [buyingAgain, setBuyingAgain] = useState(false);
 
@@ -27,7 +29,7 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
     const handleBuyAgain = async () => {
         const items = order.items.filter((item) => typeof item.stockId === 'number');
         if (items.length === 0) {
-            toast.info('These items are no longer available to re-order.');
+            toast.info(t('toast.itemsNoLongerAvailable'));
             return;
         }
         setBuyingAgain(true);
@@ -49,14 +51,14 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
             }
 
             if (addedCount > 0 && failedList.length === 0){
-                toast.success('Items added to your cart.');
+                toast.success(t('toast.itemsAddedToCart'));
                 navigate(ROUTES.CART);
             }
             else if (addedCount > 0){
-                toast.warning(`Add ${addedCount} item${addedCount > 1 && 's'} to your cart. ${failedList.length} unavailable item${failedList.length > 1 ? 's were': ' was'} skipped.`);
+                toast.warning(t('toast.partialAddToCart', { added: addedCount, failed: failedList.length }));
                 navigate(ROUTES.CART);
             }
-            else toast.error('None of the items from this order are available anymore.');
+            else toast.error(t('toast.someItemsUnavailable'));
         } catch {
             // axiosClient surfaces the error toast.
         } finally {
@@ -67,7 +69,7 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
     const totalUnits = order.items.reduce((sum, item) => sum + item.quantity, 0);
 
 
-    const label = kind === 'redelivery' ? 'Redelivery' : 'Order';
+    const label = kind === 'redelivery' ? t('orders.redelivery') : t('orders.order');
 
     return (
         <article
@@ -84,7 +86,7 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
                     )}
                 </div>
                 <span className="text-xs text-slate-500">
-                    {totalUnits} item{totalUnits === 1 ? '' : 's'}
+                    {t('orders.itemsCount', { count: totalUnits })}
                 </span>
             </header>
 
@@ -93,20 +95,20 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
                     {orderId != null && (
                         <div className="flex flex-wrap items-center justify-between gap-2">
                             <span className="text-slate-600">
-                                <span className="font-semibold text-slate-800">Order ID:</span> #{orderId}
+                                <span className="font-semibold text-slate-800">{t('orders.orderId')}</span> #{orderId}
                             </span>
                             <button
                                 type="button"
                                 onClick={viewParentOrder}
                                 className="shrink-0 cursor-pointer rounded-md border border-slate-300 bg-white px-3 py-1 text-xs font-semibold text-slate-700 hover:bg-slate-50"
                             >
-                                View in Order #{orderId}
+                                {t('orders.viewInOrder', { id: orderId })}
                             </button>
                         </div>
                     )}
                     {reason && (
                         <p className="text-left m-0 text-slate-600">
-                            <span className="font-semibold text-slate-800">Reason:</span> {reason}
+                            <span className="font-semibold text-slate-800">{t('orders.reason')}</span> {reason}
                         </p>
                     )}
                 </div>
@@ -115,7 +117,7 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
                 {order.items.map((item) => {
                     const lineTotal = item.totalPrice ?? item.priceAtPurchase * item.quantity;
                     const variant = item.stock
-                        ? `Variation: ${item.stock.size} - ${item.stock.color}`
+                        ? t('orders.variation', { size: item.stock.size, color: item.stock.color })
                         : '';
                     return (
                         <li key={item.id} className="flex items-center gap-4 px-5 py-4">
@@ -128,7 +130,7 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
                                     />
                                 ) : (
                                     <div className="flex h-full w-full items-center justify-center text-[10px] text-slate-400">
-                                        No image
+                                        {t('orders.noImage')}
                                     </div>
                                 )}
                             </div>
@@ -165,19 +167,19 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
                     {/* Status */}
                     <div className="flex items-center gap-1.5">
                         <span className="text-xs font-semibold uppercase tracking-wide text-slate-400">
-                            Status
+                            {t('orders.status')}
                         </span>
                         <StatusBadge status={order.status} className="ring-[1px]" />
                         <span className="group relative inline-flex">
                             <button
                                 type="button"
-                                aria-label={`Status last updated: ${formatDateTime(order.updatedAt ?? order.createdAt)}`}
+                                aria-label={t('orders.statusLastUpdated', { date: formatDateTime(order.updatedAt ?? order.createdAt) })}
                                 className="flex h-4 w-4 cursor-help items-center justify-center rounded-full p-0 border-1 bg-slate-100 text-[10px] font-bold text-slate-600 outline-none focus-visible:ring-2 focus-visible:ring-slate-400"
                             >
                                 ?
                             </button>
                             <span className="pointer-events-none absolute bottom-full left-1/2 z-10 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded-md bg-slate-900 px-2 py-1 text-[11px] font-medium text-white opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100 group-focus-within:opacity-100">
-                                Last updated: {formatDateTime(order.updatedAt ?? order.createdAt)}
+                                {t('orders.lastUpdated', { date: formatDateTime(order.updatedAt ?? order.createdAt) })}
                             </span>
                         </span>
                     </div>
@@ -185,7 +187,7 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
                     {/* Total */}
                     <div className="flex items-baseline gap-2">
                         <span className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
-                            <span className="hidden min-[400px]:inline">{label} </span>Total
+                            <span className="hidden min-[400px]:inline">{label} </span>{t('orders.total')}
                         </span>
                         <span className="text-base font-bold text-slate-900">
                             ${formatPrice(order.total)}
@@ -200,20 +202,20 @@ export default function OrderCard({ order, kind = 'order', orderId, reason, onVi
                             type="button"
                             onClick={handleBuyAgain}
                             loading={buyingAgain}
-                            loadingText="Adding…"
+                            loadingText={t('orders.adding')}
                             className="cursor-pointer rounded-lg border border-transparent bg-slate-900 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
                         >
-                            Buy again
+                            {t('orders.buyAgain')}
                         </SubmitButton>
                     )}
 
                     <button
                         type="button"
                         disabled
-                        title="Not implemented yet"
+                        title={t('orders.notImplemented')}
                         className="cursor-not-allowed rounded-lg border border-slate-200 bg-white px-4 py-2 text-xs font-semibold text-slate-400"
                     >
-                        Contact shop
+                        {t('orders.contactShop')}
                     </button>
                 </div>
             </footer>

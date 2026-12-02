@@ -4,6 +4,7 @@ import { useAuth } from '@/utils/auth';
 import { Navigate, useLocation, useSearchParams } from 'react-router-dom';
 import { ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css'
+import { ROUTES } from '@/constants/routes';
 
 export type DashboardTab = 'product' | 'promotion' | 'order' | 'user';
 
@@ -11,7 +12,7 @@ const DASHBOARD_TABS: DashboardTab[] = ['product', 'promotion', 'order', 'user']
 
 export default function Dashboard() {
     const location = useLocation();
-    const from = location.state?.from || '/';
+    const from = location.state?.from || ROUTES.HOME;
 
     const [searchParams, setSearchParams] = useSearchParams();
     const tabParam = searchParams.get('tab');
@@ -25,7 +26,7 @@ export default function Dashboard() {
 
     const { loggedIn, user } = useAuth();
 
-    if (!loggedIn) return <Navigate to="/login" replace />;
+    if (!loggedIn) return <Navigate to={ROUTES.LOGIN} replace />;
     if (user.role === 'customer') return <Navigate to={from} replace />;
 
     return (

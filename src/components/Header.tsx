@@ -16,8 +16,14 @@ import { productApi } from '@/api/productApi';
 import type { Product } from '@/types';
 import { CONFIG } from '@/config';
 import { ROUTES } from '@/constants/routes';
+import { useTranslation } from 'react-i18next';
 
 const DEBOUNCE = 600;
+const LANGUAGES = [
+    { code: 'en', label: 'EN'},
+    { code: 'vi', label: 'VI'},
+    { code: 'ja', label: 'JA'},
+] as const;
 
 function productMinPrice(p: Product): number | undefined {
     if (!p.stocks || p.stocks.length === 0) return undefined;
@@ -29,6 +35,8 @@ export default function Header() {
     const { loggedIn, user: currentUser } = useAuth();
     const cartCount = useCartCount();
 
+    const { t, i18n } = useTranslation();
+
     const isGuest = !loggedIn;
     const avatarSrc = currentUser?.avatar || avatarPlaceholder;
     const isAdminOrManager = currentUser?.role === 'admin' || currentUser?.role === 'manager';
@@ -39,7 +47,6 @@ export default function Header() {
     const [miniLoading, setMiniLoading] = useState(false);
     const [isSearchOpen, setIsSearchOpen] = useState(false);
     const [isAvatarOpen, setIsAvatarOpen] = useState(false);
-    const [currentLang, setCurrentLang] = useState('vi');
     
     const [searchTerm, setSearchTerm] = useState("");
     const [searchProducts, setSearchProducts] = useState<Product[]>([]);
@@ -50,10 +57,6 @@ export default function Header() {
     const searchInputRef = useRef<HTMLInputElement>(null);
     const searchContainerRef = useRef<HTMLDivElement>(null);
     const avatarRef = useRef<HTMLDivElement>(null);
-
-    const handleLangChange = (event: React.ChangeEvent<HTMLSelectElement>) => {
-        setCurrentLang(event.target.value);
-    }
 
     const toggleMenu = () => {
         setIsMenuOpen(!isMenuOpen);
@@ -201,11 +204,11 @@ export default function Header() {
                             ))}
                         </ul>
                         <div className="cursor-pointer border-t border-[#e5e7eb] bg-white px-2.5 py-[5px] text-center text-[13px] font-bold text-[#94b6ff] transition-colors duration-200 hover:bg-[#f3f4f6]" onClick={handleSearchSubmit}>
-                            View all results for "{searchTerm}"
+                            {t('header.viewAllResults', { term: searchTerm })}
                         </div>
                     </>
                 ) : (
-                    <div className={dropdownMessage}>No products found</div>
+                    <div className={dropdownMessage}>{t('header.noProductsFound')}</div>
                 )}
             </div>
         );
@@ -224,15 +227,15 @@ export default function Header() {
             </div>
 
             <nav className='flex gap-[27px] max-md:hidden [&_a]:text-[13px] [&_a]:font-medium [&_a]:text-[#08060d] [&_a]:no-underline [&_a]:transition-opacity [&_a]:duration-200 [&_a:hover]:text-[deepskyblue]'>
-                <Link to={ROUTES.PRODUCTS}>Products</Link>
-                <Link to='/download'>Download</Link>
-                {isAdminOrManager && <Link to={ROUTES.DASHBOARD}>Dashboard</Link>}
+                <Link to={ROUTES.PRODUCTS}>{t('header.navProducts')}</Link>
+                <Link to='/download'>{t('header.navDownload')}</Link>
+                {isAdminOrManager && <Link to={ROUTES.DASHBOARD}>{t('header.navDashboard')}</Link>}
             </nav>
 
             <div className='relative mx-[15px] flex w-[400px] max-w-[25%] items-center rounded-full bg-[#f4f3ec] py-2.5 px-5 max-md:hidden' ref={searchContainerRef}>
                 <input
                     type='text'
-                    placeholder='Search for products'
+                    placeholder={t('header.searchPlaceholder')}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onFocus={() => searchTerm.trim() && setShowSuggestions(true)}
@@ -255,13 +258,16 @@ export default function Header() {
                 <div className='flex items-center gap-1.5 max-md:relative max-md:block max-md:h-6 max-md:w-6'>
                     <img src={lang} alt='Language' className='h-5 w-5 object-contain max-md:h-full max-md:w-full max-md:pointer-events-none'/>
                     <select
-                        value={currentLang}
-                        onChange={handleLangChange}
+                        value={i18n.resolvedLanguage}
+                        onChange={(e) => i18n.changeLanguage(e.target.value)}
                         className='cursor-pointer appearance-auto border-none bg-transparent text-[13px] font-medium text-[#08060d] outline-none max-md:absolute max-md:top-0 max-md:left-0 max-md:h-full max-md:w-full max-md:appearance-none max-md:text-base max-md:opacity-0'
+                        aria-label='Language'
                     >
-                        <option value={"vi"}>VI</option>
-                        <option value={"en"}>EN</option>
-                        <option value={"jp"}>JP</option>
+                        {LANGUAGES.map((lang) => (
+                            <option key={lang.code} value={lang.code}>
+                            {lang.label}
+                            </option>
+                        ))}
                     </select>
                 </div>
 
@@ -280,13 +286,13 @@ export default function Header() {
                     {isCartOpen && (
                         <div className='absolute top-full right-0 z-[100] mt-2.5 w-[300px] rounded-[10px] border border-[#e5e7eb] bg-white p-3 shadow-[0_10px_30px_rgba(0,0,0,0.12)] max-md:w-[200px] before:absolute before:right-0 before:bottom-full before:h-2.5 before:w-full before:content-[""]'>
                             {isGuest ? (
-                                <p className='m-0 px-1 py-3 text-center text-sm text-[#6b7280]'>Please sign in to view your cart.</p>
+                                <p className='m-0 px-1 py-3 text-center text-sm text-[#6b7280]'>{t('header.signInToViewCart')}</p>
                             ) : miniLoading ? (
                                 <div className='flex flex-col gap-2 px-1 py-2'>
                                     <Skeleton count={2} className='h-12' />
                                 </div>
                             ) : miniItems.length === 0 ? (
-                                <p className='m-0 px-1 py-3 text-center text-sm text-[#6b7280]'>Your cart is empty.</p>
+                                <p className='m-0 px-1 py-3 text-center text-sm text-[#6b7280]'>{t('header.cartEmpty')}</p>
                             ) : (
                                 <>
                                     <ul className='m-0 max-h-[320px] list-none overflow-y-auto p-0'>
@@ -306,14 +312,14 @@ export default function Header() {
                                                     <Link to={ROUTES.PRODUCT_DETAILS(item.id)} className='mb-px overflow-hidden text-left text-sm leading-[1.25] font-semibold text-ellipsis whitespace-nowrap text-[#111827] no-underline hover:underline'>
                                                         {item.title}
                                                     </Link>
-                                                    <span className='block pb-[3px] text-left text-xs leading-[1.2] whitespace-nowrap text-[#6b7280]'>Size: {item.size}</span>
-                                                    <span className='block pb-[3px] text-left text-xs leading-[1.2] whitespace-nowrap text-[#6b7280]'>Color: {item.color}</span>
+                                                    <span className='block pb-[3px] text-left text-xs leading-[1.2] whitespace-nowrap text-[#6b7280]'>{t('header.miniCartSize', { size: item.size })}</span>
+                                                    <span className='block pb-[3px] text-left text-xs leading-[1.2] whitespace-nowrap text-[#6b7280]'>{t('header.miniCartColor', { color: item.color })}</span>
                                                 </div>
                                                 <span className='shrink-0 text-[13px] font-semibold text-[#374151]'>x {item.quantity}</span>
                                             </li>
                                         ))}
                                     </ul>
-                                    <Link to={ROUTES.CART} className='mt-2.5 block rounded-lg bg-[#08060d] p-[9px] text-center text-sm font-semibold text-white no-underline hover:opacity-90'>View cart</Link>
+                                    <Link to={ROUTES.CART} className='mt-2.5 block rounded-lg bg-[#08060d] p-[9px] text-center text-sm font-semibold text-white no-underline hover:opacity-90'>{t('header.viewCart')}</Link>
                                 </>
                             )}
                         </div>
@@ -322,7 +328,7 @@ export default function Header() {
 
                 {isGuest ? (
                     <Link to={ROUTES.LOGIN} className='flex items-center gap-2 rounded-full bg-[#08060d] px-[15px] py-[7px] text-[13px] font-semibold text-white no-underline transition-[opacity,transform] duration-200 hover:-translate-y-px hover:text-red-500 max-md:hidden'>
-                        Login
+                        {t('header.navLogin')}
                     </Link>
                 ) : (
                     <div
@@ -356,13 +362,13 @@ export default function Header() {
                                     </div>
                                 </div>
                                 <Link to={ROUTES.PROFILE} role='menuitem' className={avatarItem} onClick={() => setIsAvatarOpen(false)}>
-                                    Profile
+                                    {t('header.profile')}
                                 </Link>
                                 <Link to={ROUTES.ORDERS} role='menuitem' className={avatarItem} onClick={() => setIsAvatarOpen(false)}>
-                                    My Orders
+                                    {t('header.myOrders')}
                                 </Link>
                                 {isAdminOrManager && (<Link to={ROUTES.DASHBOARD} role='menuitem' className={avatarItem} onClick={() => setIsAvatarOpen(false)}>
-                                    Dashboard
+                                    {t('header.navDashboard')}
                                 </Link>)}
                                 <button
                                     type='button'
@@ -370,7 +376,7 @@ export default function Header() {
                                     className={`${avatarItem} text-[#e02424]`}
                                     onClick={handleLogout}
                                 >
-                                    Logout
+                                    {t('header.logout')}
                                 </button>
                             </div>
                         )}
@@ -382,7 +388,7 @@ export default function Header() {
                 <input
                     ref={searchInputRef}
                     type='text'
-                    placeholder='Search for products'
+                    placeholder={t('header.searchPlaceholder')}
                     value={searchTerm}
                     onChange={(e) => setSearchTerm(e.target.value)}
                     onFocus={() => searchTerm.trim() && setShowSuggestions(true)}
@@ -410,11 +416,11 @@ export default function Header() {
                     </button>
 
                     <nav className='flex flex-col gap-5 [&_a]:text-base [&_a]:font-medium [&_a]:text-[#08060d] [&_a]:no-underline'>
-                        <Link to={ROUTES.HOME} onClick={toggleMenu}>Home</Link>
-                        <Link to={ROUTES.PRODUCTS} onClick={toggleMenu}>Products</Link>
-                        <Link to={'/download'} onClick={toggleMenu}>Download</Link>
-                        {isAdminOrManager && <Link to={ROUTES.DASHBOARD} onClick={toggleMenu}>Dashboard</Link>}
-                        {isGuest && <Link to={ROUTES.LOGIN} onClick={toggleMenu}>Login</Link>}
+                        <Link to={ROUTES.HOME} onClick={toggleMenu}>{t('header.navHome')}</Link>
+                        <Link to={ROUTES.PRODUCTS} onClick={toggleMenu}>{t('header.navProducts')}</Link>
+                        <Link to={'/download'} onClick={toggleMenu}>{t('header.navDownload')}</Link>
+                        {isAdminOrManager && <Link to={ROUTES.DASHBOARD} onClick={toggleMenu}>{t('header.navDashboard')}</Link>}
+                        {isGuest && <Link to={ROUTES.LOGIN} onClick={toggleMenu}>{t('header.navLogin')}</Link>}
                     </nav>
                 </div>
             </div>

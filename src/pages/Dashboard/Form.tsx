@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { toast } from 'react-toastify';
 import { productApi } from '@/api/productApi';
 import { ImageUploader, FormField, SubmitButton } from '@/components';
@@ -25,6 +26,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   isEditing = false,
   isSubmitting = false,
 }) => {
+  const { t } = useTranslation();
   const [formData, setFormData] = useState<ProductFormData>(
     () => initialValues ?? { title: '', description: '', image: '' }
   );
@@ -55,7 +57,7 @@ export const ProductForm: React.FC<ProductFormProps> = ({
   return (
     <form onSubmit={handleSubmit} className="flex flex-col gap-5">
       <h2 className="text-xl font-bold text-slate-900">
-        {isEditing ? 'Edit product' : 'New product'}
+        {isEditing ? t('dashboard.form.editProduct') : t('dashboard.form.newProduct')}
       </h2>
 
       <div className="flex flex-col gap-5 sm:flex-row">
@@ -67,29 +69,29 @@ export const ProductForm: React.FC<ProductFormProps> = ({
           uploading={uploading}
           maxSizeMB={5}
           fallbackSrc={plhImg}
-          ariaLabel="Upload product image"
-          helperText="Click to upload (max 5MB)"
-          errorText="File is too large. Maximum size is 5MB."
+          ariaLabel={t('dashboard.form.uploadProductImage')}
+          helperText={t('dashboard.form.uploadHelper')}
+          errorText={t('dashboard.form.uploadError')}
         />
 
         {/* Right: fields */}
         <div className="flex flex-1 flex-col gap-3">
           <FormField
-            label="Title"
+            label={t('dashboard.form.titleLabel')}
             required
             type="text"
             value={formData.title}
             onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-            placeholder="Product name"
+            placeholder={t('dashboard.form.productNamePlaceholder')}
           />
 
           <FormField
             as="textarea"
-            label="Description"
+            label={t('dashboard.form.descriptionLabel')}
             rows={4}
             value={formData.description}
             onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-            placeholder="Short description"
+            placeholder={t('dashboard.form.descriptionPlaceholder')}
           />
         </div>
       </div>
@@ -101,14 +103,14 @@ export const ProductForm: React.FC<ProductFormProps> = ({
           disabled={isSubmitting}
           className="cursor-pointer rounded-md border border-slate-300 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 disabled:opacity-50"
         >
-          Cancel
+          {t('dashboard.actions.cancel')}
         </button>
         <SubmitButton
           loading={isSubmitting}
-          loadingText="Saving…"
+          loadingText={t('dashboard.actions.saving')}
           className="cursor-pointer rounded-md border-none bg-slate-900 px-4 py-2 text-sm font-medium text-white hover:bg-slate-800 disabled:opacity-50"
         >
-          {isEditing ? 'Save changes' : 'Create product'}
+          {isEditing ? t('dashboard.form.saveChanges') : t('dashboard.form.createProduct')}
         </SubmitButton>
       </div>
     </form>
@@ -139,6 +141,7 @@ export const RedeliveryForm: React.FC<RedeliveryFormProps> = ({
   currentAddress,
   currentContact,
 }) => {
+  const { t } = useTranslation();
   const [reason, setReason] = useState('');
   const [note, setNote] = useState('');
   const [address, setAddress] = useState('');
@@ -153,7 +156,7 @@ export const RedeliveryForm: React.FC<RedeliveryFormProps> = ({
     e.preventDefault();
     if (reasonMissing) {
       setAttempted(true);
-      toast.error('Reason is required');
+      toast.error(t('toast.reasonRequired'));
       return;
     }
     onSubmit({
@@ -166,51 +169,51 @@ export const RedeliveryForm: React.FC<RedeliveryFormProps> = ({
 
   return (
     <form onSubmit={handleSubmit}>
-      <h3 className="text-base font-bold text-slate-900">Redeliver for Order #{orderId}</h3>
-      <p className="mt-1 text-sm text-slate-500">Create a redelivery for this cancelled order.</p>
+      <h3 className="text-base font-bold text-slate-900">{t('dashboard.form.redeliverForOrder', { id: orderId })}</h3>
+      <p className="mt-1 text-sm text-slate-500">{t('dashboard.form.createRedelivery')}</p>
 
       <FormField
-        label={<>Reason <span className="text-red-500">*</span></>}
+        label={<>{t('dashboard.form.reason')} <span className="text-red-500">*</span></>}
         type="text"
         value={reason}
         onChange={(e) => setReason(e.target.value)}
-        placeholder="e.g. Customer requested re-delivery"
-        error={attempted && reasonMissing ? 'Reason is required' : undefined}
+        placeholder={t('dashboard.form.reasonPlaceholder')}
+        error={attempted && reasonMissing ? t('toast.reasonRequired') : undefined}
         wrapperClassName="mt-4"
         labelClassName={LABEL}
       />
 
       <FormField
         as="textarea"
-        label="Note"
+        label={t('dashboard.form.noteLabel')}
         rows={3}
         value={note}
         onChange={(e) => setNote(e.target.value)}
-        placeholder="Optional note"
+        placeholder={t('dashboard.form.notePlaceholder')}
         wrapperClassName="mt-4"
         labelClassName={LABEL}
       />
 
       <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <FormField
-          label="New address"
+          label={t('dashboard.form.newAddress')}
           type="text"
           value={address}
           onChange={(e) => setAddress(e.target.value)}
-          placeholder={currentAddress || 'Keep current address'}
+          placeholder={currentAddress || t('dashboard.form.keepCurrentAddress')}
           labelClassName={LABEL}
         />
         <FormField
-          label="New contact"
+          label={t('dashboard.form.newContact')}
           type="text"
           value={contact}
           onChange={(e) => setContact(e.target.value)}
-          placeholder={currentContact || 'Keep current contact'}
+          placeholder={currentContact || t('dashboard.form.keepCurrentContact')}
           labelClassName={LABEL}
         />
       </div>
       <p className="mt-1 text-xs text-slate-400">
-        Fill these only if the customer requested a different location or phone number.
+        {t('dashboard.form.locationHelper')}
       </p>
 
       <div className="mt-5 flex justify-end gap-2">
@@ -220,14 +223,14 @@ export const RedeliveryForm: React.FC<RedeliveryFormProps> = ({
           disabled={isSubmitting}
           className="cursor-pointer rounded-md border border-slate-300 bg-white px-4 py-1.5 text-sm font-semibold text-slate-700 hover:bg-slate-50 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Cancel
+          {t('dashboard.actions.cancel')}
         </button>
         <SubmitButton
           loading={isSubmitting}
-          loadingText="Creating…"
+          loadingText={t('dashboard.actions.creating')}
           className="cursor-pointer rounded-md border-none bg-slate-900 px-4 py-1.5 text-sm font-semibold text-white hover:bg-slate-800 disabled:cursor-not-allowed disabled:opacity-50"
         >
-          Create redelivery
+          {t('dashboard.form.createRedeliveryBtn')}
         </SubmitButton>
       </div>
     </form>
