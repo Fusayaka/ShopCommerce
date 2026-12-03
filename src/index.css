@@ -31,7 +31,19 @@
 }
 
 html {
-  scrollbar-gutter: stable; 
+  scrollbar-gutter: stable;
+}
+
+html[lang="vi"] {
+  --sans: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  --heading: 'Be Vietnam Pro', ui-sans-serif, system-ui, sans-serif;
+  font-family: var(--sans);
+  font-size: 16px;
+}
+@media (max-width: 1024px) {
+  html[lang="vi"] {
+    font-size: 14px;
+  }
 }
 
 @media (prefers-color-scheme: dark) {

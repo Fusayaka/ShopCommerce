@@ -33,7 +33,7 @@
     "logout": "ログアウト"
   },
   "footer": {
-    "newsletterHeading": "最新情報をお届けします",
+    "newsletterHeading": "最新情報をお届けします 最新のオファーについて",
     "emailPlaceholder": "メールアドレスを入力",
     "brand": "ShopCommerce",
     "company": "会社",
@@ -56,7 +56,6 @@
     "blog": "ブログ",
     "playlist": "プレイリスト",
     "freeEbook": "無料電子書籍",
-    "newsletterHeading2": "最新のオファーについて",
     "subscribe": "ニュースレターを購読",
     "copyright": "ShopCommerce @ 2026 全著作権所有"
   },

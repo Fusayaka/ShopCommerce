@@ -33,7 +33,7 @@
     "logout": "Đăng xuất"
   },
   "footer": {
-    "newsletterHeading": "CẬP NHẬT THÔNG TIN MỚI NHẤT VỀ",
+    "newsletterHeading": "CẬP NHẬT THÔNG TIN MỚI NHẤT VỀ ƯU ĐÃI MỚI NHẤT CỦA CHÚNG TÔI",
     "emailPlaceholder": "Nhập địa chỉ email của bạn",
     "brand": "ShopCommerce",
     "company": "CÔNG TY",
@@ -56,7 +56,6 @@
     "blog": "Blog",
     "playlist": "Danh sách phát",
     "freeEbook": "Sách điện tử miễn phí",
-    "newsletterHeading2": "ƯU ĐÃI MỚI NHẤT CỦA CHÚNG TÔI",
     "subscribe": "Đăng ký nhận bản tin",
     "copyright": "ShopCommerce @ 2026 Bảo lưu mọi quyền"
   },
@@ -149,7 +148,7 @@
     "loginToView": "Vui lòng đăng nhập để xem giỏ hàng.",
     "login": "Đăng nhập",
     "empty": "Giỏ hàng của bạn đang trống.",
-    "orderSummary": "Tóm tắt đơn hàng",
+    "orderSummary": "Tổng đơn hàng",
     "subtotal": "Tạm tính",
     "discount": "Giảm giá",
     "deliveryFee": "Phí giao hàng",
