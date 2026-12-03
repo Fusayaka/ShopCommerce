@@ -1,8 +1,9 @@
 import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import bannerpc from './home-banner-pc.webp'
-import bannermb from './home-banner.webp'
 import { ROUTES } from '@/constants/routes';
+
+const bannerpc = '/images/home-banner-pc.webp';
+const bannermb = '/images/home-banner.webp';
 
 export default function Banner() {
     const { t } = useTranslation();
