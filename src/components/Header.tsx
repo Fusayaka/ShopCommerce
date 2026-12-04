@@ -1,6 +1,6 @@
 import { Link, useNavigate } from 'react-router-dom';
 import Skeleton from '@/components/Skeleton';
-import logo from '@/assets/logo-placeholder.svg';
+const logo = '/logo.png';
 import cart from '@/assets/icon-cart.svg';
 import lang from '@/assets/language.svg';
 import search from '@/assets/search.svg';

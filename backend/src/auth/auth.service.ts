@@ -8,8 +8,14 @@ import { LoginDto } from './dto/login.dto.js';
 import type { Response } from 'express';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { User } from '@prisma/client';
+import type { CookieOptions } from 'express';
 
-
+const isProd = process.env.NODE_ENV === 'production';
+const REFRESH_COOKIE_OPTIONS: CookieOptions = {
+    httpOnly: true,
+    secure: isProd,
+    sameSite: isProd ? 'none' : 'lax',
+};
 
 @Injectable()
 export class AuthService {
@@ -111,12 +117,8 @@ export class AuthService {
             where: {userId}
         });
 
-        response.clearCookie('refresh_token', {
-            httpOnly: true,
-            sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production'
-        })
-        
+        response.clearCookie('refresh_token', REFRESH_COOKIE_OPTIONS);
+
         return {
             message: "Logged out from all devices successfully",
         }
@@ -130,11 +132,7 @@ export class AuthService {
             where: {tokenHash}
         }).catch(() => {});
 
-        response.clearCookie('refresh_token', {
-            httpOnly: true,
-            sameSite: 'lax',
-            secure: process.env.NODE_ENV === 'production',
-        });
+        response.clearCookie('refresh_token', REFRESH_COOKIE_OPTIONS);
 
         return {
             message: "Logged out from device successfully",
@@ -181,9 +179,7 @@ export class AuthService {
 
     private async setRefreshTokenCookie(res: Response, refreshToken: string){
         res.cookie('refresh_token', refreshToken, {
-            httpOnly: true,
-            secure: process.env.NODE_ENV === 'production',
-            sameSite: 'lax',
+            ...REFRESH_COOKIE_OPTIONS,
             maxAge: 7 * 24 * 60 * 60 * 1000,
         })
     }

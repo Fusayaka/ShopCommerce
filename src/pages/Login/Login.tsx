@@ -3,6 +3,7 @@ import axios from 'axios';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { setAuth, setToken, useAuth } from '@/utils/auth';
 import { loginApi } from '@/api/loginApi';
+import { CONFIG } from '@/config';
 import { FormField, SubmitButton } from '@/components';
 import { useTranslation } from 'react-i18next';
 
@@ -143,7 +144,7 @@ export default function Login() {
         try {
             if (isLogin) {
                 const response = await axios.post(
-                    'http://localhost:3000/api/auth/login',
+                    `${CONFIG.API_URL}/auth/login`,
                     { email, password },
                     { withCredentials: true }
                 );
@@ -158,7 +159,7 @@ export default function Login() {
                 navigate(from, { replace: true });
             } else {
                 const response = await axios.post(
-                    'http://localhost:3000/api/auth/register',
+                    `${CONFIG.API_URL}/auth/register`,
                     { email, password, name },
                     { withCredentials: true }
                 );

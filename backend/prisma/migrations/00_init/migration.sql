@@ -112,7 +112,7 @@ CREATE TABLE "orders" (
     "subtotal" DECIMAL(10,2) NOT NULL DEFAULT 0,
     "discount" DECIMAL(10,2) NOT NULL DEFAULT 0,
     "delivery_fee" DECIMAL(10,2) NOT NULL DEFAULT 0,
-    "total" DECIMAL(10,2) DEFAULT ((subtotal - discount) + delivery_fee),
+    "total" DECIMAL(10,2) GENERATED ALWAYS AS ("subtotal" - "discount" + "delivery_fee") STORED,
     "promo_code" VARCHAR(20),
     "created_at" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
     "updated_at" TIMESTAMP(6) DEFAULT CURRENT_TIMESTAMP,
@@ -150,7 +150,7 @@ CREATE TABLE "order_items" (
     "image" VARCHAR(255),
     "quantity" INTEGER NOT NULL DEFAULT 1,
     "price_at_purchase" DECIMAL(10,2) NOT NULL,
-    "total_price" DECIMAL(10,2) DEFAULT (price_at_purchase * (quantity)::numeric),
+    "total_price" DECIMAL(10,2) GENERATED ALWAYS AS ("price_at_purchase" * "quantity") STORED,
 
     CONSTRAINT "order_items_pkey" PRIMARY KEY ("id")
 );
@@ -218,3 +218,160 @@ ALTER TABLE "order_items" ADD CONSTRAINT "order_items_order_id_fkey" FOREIGN KEY
 -- AddForeignKey
 ALTER TABLE "order_items" ADD CONSTRAINT "order_items_stock_id_fkey" FOREIGN KEY ("stock_id") REFERENCES "product_stocks"("id") ON DELETE SET NULL ON UPDATE NO ACTION;
 
+
+-- ============================================================
+-- Functions (plpgsql) — not managed by Prisma; mirrored from database/functions.sql
+-- ============================================================
+
+CREATE OR REPLACE FUNCTION update_updated_at_col()
+RETURNS trigger AS $$
+BEGIN
+    NEW.updated_at = NOW();
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION update_product_rating()
+RETURNS trigger AS $$
+DECLARE
+    v_product_id INT;
+BEGIN
+    IF (TG_OP = 'DELETE') THEN
+        v_product_id := OLD.product_id;
+    ELSE
+        v_product_id := NEW.product_id;
+    END IF;
+
+    UPDATE products
+    SET
+        rating = COALESCE((
+            SELECT ROUND(AVG(rating)::numeric, 1)
+            FROM comments
+            WHERE product_id = v_product_id
+        ), 0),
+        num_reviews = (
+            SELECT COUNT(*)
+            FROM comments
+            WHERE product_id = v_product_id
+        )
+    WHERE id = v_product_id;
+
+    IF (TG_OP = 'DELETE') THEN
+        RETURN OLD;
+    ELSE
+        RETURN NEW;
+    END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION update_order_status()
+RETURNS trigger AS $$
+BEGIN
+    IF NEW.status = OLD.status THEN
+        RETURN NEW;
+    END IF;
+
+    IF NOT (
+        (OLD.status = 'pending'    AND NEW.status IN ('processing', 'cancelled')) OR
+        (OLD.status = 'redelivery' AND NEW.status IN ('processing', 'cancelled')) OR
+        (OLD.status = 'processing' AND NEW.status IN ('shipping', 'cancelled'))   OR
+        (OLD.status = 'shipping'   AND NEW.status IN ('delivered', 'cancelled'))
+    ) THEN
+        RAISE EXCEPTION 'Invalid order status transition: % -> %', OLD.status, NEW.status
+            USING ERRCODE = 'check_violation';
+    END IF;
+
+    RETURN NEW;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION clamp_cart_items_to_stock()
+RETURNS trigger AS $$
+DECLARE
+    affected INT;
+BEGIN
+    IF NEW.stock >= OLD.stock THEN
+        RETURN NULL;
+    END IF;
+
+    IF NEW.stock <= 0 THEN
+        DELETE FROM cart_items WHERE stock_id = NEW.id;
+    ELSE
+        UPDATE cart_items
+        SET quantity = NEW.stock
+        WHERE stock_id = NEW.id
+          AND quantity > NEW.stock;
+    END IF;
+
+    GET DIAGNOSTICS affected = ROW_COUNT;
+    IF affected > 0 THEN
+        RAISE NOTICE 'product_stock % dropped to %: adjusted % cart item(s).',
+            NEW.id, NEW.stock, affected;
+    END IF;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+CREATE OR REPLACE FUNCTION update_product_price()
+RETURNS trigger AS $$
+DECLARE
+    v_product_id INT;
+BEGIN
+    v_product_id := COALESCE(NEW.product_id, OLD.product_id);
+
+    UPDATE products
+    SET price = COALESCE(
+        (SELECT MIN(promotion_price) FROM product_stocks WHERE product_id = v_product_id),
+        (SELECT MIN(original_price)  FROM product_stocks WHERE product_id = v_product_id),
+        0
+    )
+    WHERE id = v_product_id;
+
+    RETURN NULL;
+END;
+$$ LANGUAGE plpgsql;
+
+-- ============================================================
+-- Triggers — mirrored from database/trigger.sql
+-- ============================================================
+
+DO $$
+DECLARE
+    t text;
+BEGIN
+    FOREACH t IN ARRAY ARRAY[
+        'users', 'products', 'product_stocks', 'comments', 'carts', 'cart_items', 'orders'
+    ]
+    LOOP
+        EXECUTE format('DROP TRIGGER IF EXISTS trigger_update_updated_at ON %I', t);
+        EXECUTE format(
+            'CREATE TRIGGER trigger_update_updated_at
+                 BEFORE UPDATE ON %I
+                 FOR EACH ROW EXECUTE FUNCTION update_updated_at_col()', t);
+    END LOOP;
+END $$;
+
+DROP TRIGGER IF EXISTS trigger_update_product_rating ON comments;
+CREATE TRIGGER trigger_update_product_rating
+AFTER INSERT OR UPDATE OR DELETE ON comments
+FOR EACH ROW
+EXECUTE FUNCTION update_product_rating();
+
+DROP TRIGGER IF EXISTS trigger_update_order_status ON orders;
+CREATE TRIGGER trigger_update_order_status
+BEFORE UPDATE OF status ON orders
+FOR EACH ROW
+EXECUTE FUNCTION update_order_status();
+
+DROP TRIGGER IF EXISTS trigger_clamp_cart_items ON product_stocks;
+CREATE TRIGGER trigger_clamp_cart_items
+AFTER UPDATE OF stock ON product_stocks
+FOR EACH ROW
+EXECUTE FUNCTION clamp_cart_items_to_stock();
+
+DROP TRIGGER IF EXISTS trigger_update_product_price ON product_stocks;
+CREATE TRIGGER trigger_update_product_price
+AFTER INSERT OR UPDATE OF original_price, promotion_price OR DELETE ON product_stocks
+FOR EACH ROW
+EXECUTE FUNCTION update_product_price();
